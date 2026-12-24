@@ -175,6 +175,7 @@ Most run on made-up data. Some checks need private files and skip without them: 
 
 ## Licence
 
-No licence has been chosen yet.
+Copyright (C) 2026 bapsespace. GNU General Public License, version 3 only ([LICENSE](LICENSE)): you may use, change and share it. If you distribute it, changed or not, you must pass on its source under the same licence.
+It comes without any warranty.
 
 Not affiliated with BMW, MHD or TunerPro. Their names are used only to say what the program works with.
