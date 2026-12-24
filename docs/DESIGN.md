@@ -93,4 +93,4 @@ checked against the real TunerPro. Same input, same numbers, or the difference i
 
 They expect the author's files, so in practice only the author can run them. What is missing is skipped, with a message. They only read these files.
 
-`tools/server_look.mjs` needs none of this: it takes pictures of the viewer in a headless Chrome, from a trial store given in `N54TUNE_HOME`.
+`tools/server_look.mjs` needs none of this: it takes pictures of the viewer in a headless Chrome, from a trial store given in `N54TUNE_HOME`. `tools/readme_pictures.sh` uses it to take the README's pictures, from a made-up car.

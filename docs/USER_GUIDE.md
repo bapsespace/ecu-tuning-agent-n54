@@ -1,7 +1,7 @@
 # User guide
 
 **Experimental, at your own risk. A wrong tune can destroy an engine.** No bin made by this program has been flashed or driven. Its limits come from one modified car and are unproven on any other.
-More in the [README](../README.md#read-this-first).
+More in the [reference](REFERENCE.md#read-this-first).
 
 ECU Tuning Agent N54 (the program is called `n54tune`) looks at your MHD logs, works out one careful change to your tune, shows it to you, and writes a new bin when you say yes. You talk to Claude; Claude uses this program. The numbers come from
 fixed rules in the program, not from Claude.
@@ -20,6 +20,8 @@ For a short name, in the same folder: `ln -s "$PWD/target/release/n54tune" ~/.lo
 ## Connect it to Claude
 **Claude Code:** build first, then start `claude` in the top folder of the repo, not in a subfolder. It finds `.mcp.json` and asks whether to use the server; say yes. To have it in every folder:
 `claude mcp add --scope user n54tune -- /full/path/to/ecu-tuning-agent-n54/target/release/n54tune mcp`
+
+Then type `/n54tune` to start or continue a round. That works in the repo folder; to have the command in every folder too, see [the skill](REFERENCE.md#the-skill).
 
 **Claude Desktop** (not tried yet): Settings, Developer, Edit Config, and add:
 ```json

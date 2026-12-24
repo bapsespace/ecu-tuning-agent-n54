@@ -1,6 +1,7 @@
 // Looks at the viewer in a headless Chrome with a throwaway profile and saves pictures. No window opens anywhere.
 //   N54TUNE_HOME=<trial store> node tools/server_look.mjs <n54tune> <out folder> <step> ...
 // A step is a page (`p/car/r/1`), or `do:<JavaScript>` run in the page, or `post:<path>:<json>` sent as the page would.
+// `shot:<name>:<CSS selector>` saves one part of the page at double size, light and dark.
 // Each page is taken at 1280 and 390 px, light and dark; ONE=1 takes 1280 light only, PHONE=1 loads and takes it at 390 only. Errors in the page are printed.
 import { spawn } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -39,6 +40,16 @@ try {
   for (const step of steps) {
     if (step.startsWith('do:')) { console.log(step.slice(0, 60), '->', JSON.stringify(await run(step.slice(3)))); await sleep(600); }
     else if (step.startsWith('post:')) { const [, path, body] = /^post:([^:]*):(.*)$/s.exec(step); console.log(path, '->', String(await run(`await api(${JSON.stringify(path)}, ${body}).then((x) => JSON.stringify(x), (e) => 'REFUSED ' + e.message)`)).slice(0, 300)); continue; }
+    else if (step.startsWith('shot:')) {
+      const [, name, selector] = /^shot:([^:]*):(.*)$/s.exec(step);
+      for (const dark of [false, true]) {
+        await size(1280, dark); await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 3000, deviceScaleFactor: 2, mobile: false }); await sleep(500);
+        const r = await run(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height }; })()`);
+        const shot = await cdp('Page.captureScreenshot', { format: 'png', clip: { ...r, scale: 1 }, captureBeyondViewport: true });
+        writeFileSync(join(out, `${name}-${dark ? 'dark' : 'light'}.png`), Buffer.from(shot.result.data, 'base64'));
+      }
+      await size(1280, false); continue;
+    }
     else { await run(`location.hash = ${JSON.stringify('#/' + step)}; route()`); await sleep(1500); }
     n++;
     for (const [w, dark] of process.env.PHONE ? [[390, false]] : process.env.ONE ? [[1280, false]] : [[1280, false], [390, false], [1280, true], [390, true]]) {
