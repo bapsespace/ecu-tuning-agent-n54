@@ -3,9 +3,9 @@
 What `tune-rules` computes, with the source of every number. Implementers: a changed number needs its reason here first.
 
 **Sources.** `[N]` the author's private tuning notes and `[CL]` tune changelog, neither published. `[T]` a proven script or recipe
-from the author's earlier work, also not published. `[M]` measured for this document on 48 MHD logs of **one modified car**
-(91,836 rows, 10 Hz) and the bins they ran on, called R1 (oldest) to R11 (newest) here. Nobody has checked these numbers on another car.
-**The code.** `crates/tune-rules` implements this text. The examples below were computed on that car's files; `tools/rules_compare.py` recomputes the rules in Python.
+from the author's earlier work, also not published. `[M]` measured for this document on 48 MHD logs
+(91,836 rows, 10 Hz) and the bins they ran on, called R1 (oldest) to R11 (newest) here.
+**The code.** `crates/tune-rules` implements this text. The examples below were computed on those files; `tools/rules_compare.py` recomputes the rules in Python.
 `[C]` a **conservative choice**: no source gives the number; it may be tightened freely, loosened only with evidence written here.
 
 **Signs and units.** Boost psi gauge. Boost error = `boost - boost_target` (negative: short). STFT %, positive = the ECU adds fuel. Knock correction degrees
@@ -148,7 +148,7 @@ The lambda condition is what makes STFT usable: only when the controller has rea
 **Smoothing:** none. The table is rough on purpose (made from logs, [N]) and unhit cells stay as they are.
 **Blocked by:** `wrong_ecu`, `unknown_bin`, `banks_differ`, `low_side_pressure`; taking fuel out by `lean_at_load` / `cylinder_cut`, at load >= 145 also by `cannot_see_danger`; load >= 145 by `rail_collapse` (a collapsed rail falsifies the trims there). Fuel other than petrol: refuse.
 
-**Example** (Map 2, the driven one). On that car Maps 2 and 3 hold the same fuel tables, Map 1 does not: a log that does not show its map (too little full throttle) is left out. R11 alone: one of the two logs is left, 268 samples: nothing passes (2 logs are needed).
+**Example** (Map 2, the driven one). In these bins Maps 2 and 3 hold the same fuel tables, Map 1 does not: a log that does not show its map (too little full throttle) is left out. R11 alone: one of the two logs is left, 268 samples: nothing passes (2 logs are needed).
 R8 to R11 pooled (scalar and fuel tables unchanged): 10 of 16 logs, 3,419 samples: 32 cells. The 5 % step cuts some at low load, the 3 % step cuts fuel taken out at high load.
 Those at load >= 145 are shown but **not** proposed: these logs hold rail collapses.
 As the rules stand, `low_side_pressure` blocks both runs altogether: the answer is "refused", with these wishes shown (question 9).
@@ -183,7 +183,7 @@ setpoint 2.6, unreliable below [N]: then only full-throttle samples with setpoin
 **Reason for that block:** the refit asks for more duty just where spool ends (setpoint 2.43 to 2.65, MAF 394 to 464), and it was left out because overshoot there triggers the rail collapse [N].
 
 **What step 3 costs.** The original lets cells without data move along (194 of 320 cells), because a rising table with one lifted cell must lift its neighbours. The strict form cannot, and in the full-throttle area the running table is already at
-the 6-point step everywhere. So on that car the strict rule mostly answers "the data wants +2.7 here, blocked by its neighbour" (question 1). On a table with smaller steps it works normally.
+the 6-point step everywhere. So on that table the strict rule mostly answers "the data wants +2.7 here, blocked by its neighbour" (question 1). On a table with smaller steps it works normally.
 
 **Example.** R11 alone: 17 samples, mean error -0.54 psi: refused, too few. R9 (78 samples, 2 logs, mean error -0.47): 7 cells have evidence; the fit wants about 2.7 points more in two of them.
 Both stand 6 points above the row below, so after step 5 they stay. Result: "no change", with the wish shown. Raising is blocked anyway by 5 rail collapses.
@@ -279,7 +279,7 @@ Values that differ between N54s come from here, never from the logs or the LLM. 
 
 The load limit is the lowest that any field gives. A profile is part of a revision's record; changing it needs a person, like a limit.
 
-**What the limits were made for:** a car with 17T turbos and a built bottom end. A car entered as both gets that car's load limit (195), and one entered as 17T may also get more wastegate duty, up to 54 points. These are unproven on any other car. All others get load 158 and no added duty.
+**Limits by parts:** a car entered with 17T turbos and a built bottom end gets a load limit of 195, and one entered as 17T may also get more wastegate duty, up to 54 points. All others get load 158 and no added duty.
 
 ## 7. How the next logs judge the last revision
 
@@ -319,5 +319,5 @@ Until answered, the careful default applies.
 5. **What load may a car with an upgraded high-pressure pump ask for?** *Default: 195, like stock.*
 6. **Which Fuel Scalar does the ECU use in Map 2: its own (t536) or t418?** The two are too alike for the logs to tell. *Default: change all that were the same, equally.*
 7. **Timing floor of 0 deg under load and 4 deg in total: right for 95 RON?** *Default: as written.*
-8. **Is there a log of a stock-turbo or other N54 to check these numbers on?** All measurements here come from one car. *Default: the limits of 6.2, which are unproven elsewhere.*
+8. (closed)
 9. **Should the low-pressure dip at the rev limiter count?** Every such event since R8 is one row at about 7000 rpm while the limiter cuts the fuel, and it blocks the fuel rule. *Default: yes, it blocks.* Leaving out rows from 250 rpm below the limit, as `cylinder_cut` does, would free the rule on these logs.

@@ -6,14 +6,14 @@
 <p align="center">
   <a href="https://github.com/bapsespace/ecu-tuning-agent-n54/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/bapsespace/ecu-tuning-agent-n54/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Status: experimental" src="https://img.shields.io/badge/status-experimental-c2521a">
-  <img alt="MCP server, 16 tools" src="https://img.shields.io/badge/MCP-16_tools-1f6fcb">
+  <img alt="MCP server, 17 tools" src="https://img.shields.io/badge/MCP-17_tools-1f6fcb">
   <a href="LICENSE"><img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-5f5f63"></a>
 </p>
 
 <p align="center"><b>An MCP server and local viewer for tuning the BMW N54 from its bin, a TunerPro XDF and MHD logs.</b></p>
 
 > [!CAUTION]
-> **Experimental. A wrong tune can destroy an engine.** No bin made by this program has been flashed or driven. Its limits come from **one modified car**. It does not correct checksums and does not flash.
+> **Experimental. A wrong tune can destroy an engine.** It does not correct checksums and does not flash.
 > "No finding" does not mean the engine is healthy. [Read this before you use it](docs/REFERENCE.md#read-this-first).
 
 ## One round
@@ -60,7 +60,7 @@ Before, after and difference, with the evidence behind each cell:
 Read https://raw.githubusercontent.com/bapsespace/ecu-tuning-agent-n54/main/llms-install.md and install it for me, step by step.
 ```
 
-**Or do it yourself,** with stable [Rust](https://rustup.rs) (used on Linux only so far):
+**Or do it yourself,** with stable [Rust](https://rustup.rs), on Linux:
 
 ```
 git clone https://github.com/bapsespace/ecu-tuning-agent-n54
@@ -69,7 +69,7 @@ cargo build --release
 claude
 ```
 
-Allow the server when Claude Code asks, then type **`/n54tune`**. Have ready: the bin that is in the car now, an XDF that fits it, and MHD logs. Never let an LLM run `n54tune approve`, `export` or `--override-limits`.
+Allow the server when Claude Code asks, then type **`/n54tune`**. Have ready: the bin that is in the car now, an XDF that fits it, and MHD logs. **No bin or XDF?** One MHD log is enough to start: the program finds your ECU version and downloads the matching files. That way is only for cars with the original turbos, injectors and boost sensor. Never let an LLM run `n54tune approve`, `export` or `--override-limits`.
 
 ## Read more
 
@@ -78,9 +78,11 @@ Allow the server when Claude Code asks, then type **`/n54tune`**. Have ready: th
 | [User guide](docs/USER_GUIDE.md) | one full round, step by step |
 | [Reference](docs/REFERENCE.md) | everything: tools, commands, where your data goes, limits |
 | [Rules](docs/RULES.md) | every number and where it comes from |
-| [Design](docs/DESIGN.md) · [Status](docs/STATUS.md) | how it is built, what is proven and what is not |
+| [Design](docs/DESIGN.md) · [Status](docs/STATUS.md) · [Roadmap](docs/ROADMAP.md) | how it is built, what is done, what comes next |
 | [Install](llms-install.md) · [Guide](docs/LLM_GUIDE.md) for LLMs | give these to your agent |
 
 ---
+
+<sub>The XDFs and base bins it downloads come from [dmacpro91/BMW-XDFs](https://github.com/dmacpro91/BMW-XDFs). They are not part of this project.</sub>
 
 <sub>GPL-3.0-only, without any warranty. Not affiliated with BMW, MHD or TunerPro.</sub>

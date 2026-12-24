@@ -28,7 +28,8 @@ Tunes a BMW N54 (MSD80/81) from its bin, XDF and MHD logs. Fixed rules compute e
 table values: there is no tool to write one.
 
 One round:
-1. create_project (once), then propose_car_profile from what the person tells you.
+1. Once: create_project when the person has the XDF and the bin that is in the car; when they have only an MHD log, create_project_from_log, \
+which fetches the right files. Then propose_car_profile from what the person tells you.
 2. add_logs, review_logs. Tell the person about every `stop` finding first.
 3. run_rule: timing, then fuel, then wgdc. set_load_target only when the person asks for more or less power. One kind of change per revision.
 4. open_viewer. The person looks, approves and exports there. You can't, and you must not try another way.
@@ -98,6 +99,13 @@ struct Create {
     name: String,
     xdf: String,
     bin: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CreateFromLog {
+    name: String,
+    log: String,
 }
 
 #[derive(Deserialize)]
@@ -197,7 +205,7 @@ struct OpenViewer {
 /// Name, description, properties, required ones, does it change anything.
 fn tool(name: &'static str, about: &'static str, props: Value, required: &[&str], read_only: bool) -> Tool {
     let mut p = props.as_object().cloned().unwrap_or_default();
-    if !matches!(name, "list_projects" | "create_project") {
+    if !matches!(name, "list_projects" | "create_project" | "create_project_from_log") {
         p.insert(
             "project".into(),
             json!({ "type": "string", "description": "Project id or name; leave out when there is only one" }),
@@ -215,7 +223,7 @@ fn tool(name: &'static str, about: &'static str, props: Value, required: &[&str]
             .read_only(read_only)
             .destructive(false)
             .idempotent(read_only)
-            .open_world(false),
+            .open_world(name == "create_project_from_log"),
     )
 }
 
@@ -257,6 +265,17 @@ fn tools() -> Vec<Tool> {
                 "bin": { "type": "string", "description": "Full path of the bin" }
             }),
             &["name", "xdf", "bin"],
+            false,
+        ),
+        tool(
+            "create_project_from_log",
+            "Start a project when the person has no XDF or bin: reads the ECU version from one MHD log and downloads the matching XDF and base bin. \
+             The person must flash that base bin before the first round.",
+            json!({
+                "name": { "type": "string", "description": "Short name, e.g. \"335i\". No VIN." },
+                "log": { "type": "string", "description": "Full path of one MHD CSV log of this car" }
+            }),
+            &["name", "log"],
             false,
         ),
         tool("project_status", "Profile, logs, revisions, what waits for the person, and the next step. Start here.", json!({}), &[], true),
@@ -684,7 +703,7 @@ fn call(s: &Service, name: &str, args: Map<String, Value>) -> Result<Answer> {
                 }
             }
             let text = if lines.is_empty() {
-                "No project yet. Ask the person for the XDF and the bin that is in the car, then create_project.".into()
+                "No project yet. Has the person the XDF and the bin that is in the car? Then create_project. If not, ask for one MHD log and use create_project_from_log.".into()
             } else {
                 lines.join("\n")
             };
@@ -696,6 +715,19 @@ fn call(s: &Service, name: &str, args: Map<String, Value>) -> Result<Answer> {
             let mut out = status_answer(&p);
             out.text = format!("Created.\n{}{}", out.text, list("Notes:", &notes));
             out.data["notes"] = json!(notes);
+            out
+        }
+        "create_project_from_log" => {
+            let a: CreateFromLog = parse(name, args)?;
+            let (p, mut notes, ecu, bin) = s.create_from_log(&a.name, &a.log)?;
+            notes.push(format!("The files come from {}, a project of others.", crate::base::SOURCE));
+            notes.push("The base bin is not the tune that is in the car now. It fits only cars with the original turbos, injectors and boost sensor: settle the car profile before it is flashed.".into());
+            notes.push("The log only told the ECU version. It was not added, because it ran on another bin.".into());
+            let mut out = status_answer(&p);
+            out.text = format!("Created for ECU {ecu}. Base bin to flash: {}\n{}{}", bin.display(), out.text, list("Notes:", &notes));
+            out.data["notes"] = json!(notes);
+            out.data["ecu"] = json!(ecu);
+            out.data["base_bin"] = json!(bin.to_string_lossy());
             out
         }
         "project_status" => {

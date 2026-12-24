@@ -13,7 +13,7 @@ fn tools_are_few_and_none_decides() {
     let r = c.request("tools/list", json!({}));
     let tools = r["result"]["tools"].as_array().unwrap();
     let names: Vec<&str> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
-    assert_eq!(names.len(), 16);
+    assert_eq!(names.len(), 17);
     for t in tools {
         let (name, about) = (t["name"].as_str().unwrap(), t["description"].as_str().unwrap());
         assert!(about.len() < 260, "{name}: too long for a cheap model");

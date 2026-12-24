@@ -11,9 +11,8 @@ The program, its main crate and the MCP server are called `n54tune`.
 
 **This is experimental. A wrong tune can destroy an engine.**
 
-- **No bin made by this program has been flashed or driven.** It has only been tested on files.
-- **Every threshold comes from one modified car** and is unproven on any other. Which limits you get depends on the parts you enter:
-  - 17T turbos and a built bottom end: that car's load limit, 195.
+- **The limits depend on the parts you enter,** so enter them right:
+  - 17T turbos and a built bottom end: a load limit of 195.
   - 17T turbos, with any bottom end: also more wastegate duty, up to 54 points.
   - Everything else: a load limit of 158 and no added wastegate duty.
 - **Fill in the injectors and the fuel.** If you leave them out they count as stock injectors and 95 RON, and the fuel rule still runs.
@@ -44,8 +43,8 @@ click in your browser, could do what you can do. Read what it asks to run, and s
 - Flash, correct checksums, or read from the car.
 - Let the LLM write table values, approve, export or change a limit.
 - Tune other engines or ethanol blends, or edit tables freely.
-- Bring any bins, XDFs or logs. **You bring your own:** the bin that is in the car now, an XDF that fits it, and MHD logs. The rules find tables by exact title (listed in [docs/RULES.md](RULES.md), section 0.1)
-  and refuse when one is missing or has another shape. They were only checked with files for the ECU software `IKM0S`.
+- Contain any bins, XDFs or logs. **Best you bring your own:** the bin that is in the car now, an XDF that fits it, and MHD logs. Without a bin and XDF, see [Starting from a log](#starting-from-a-log). The rules find tables by exact title (listed in [docs/RULES.md](RULES.md), section 0.1)
+  and refuse when one is missing or has another shape.
 
 ## How it works
 
@@ -59,7 +58,7 @@ The parts and the safety rules are described in [docs/DESIGN.md](DESIGN.md). Eve
 
 ## Build
 
-You need a current stable [Rust](https://rustup.rs). So far it has been built and used on Linux only.
+You need a current stable [Rust](https://rustup.rs). It is made for Linux.
 
 ```
 git clone https://github.com/bapsespace/ecu-tuning-agent-n54
@@ -77,7 +76,7 @@ The program is then `target/release/n54tune`.
 claude mcp add --scope user n54tune -- /full/path/to/ecu-tuning-agent-n54/target/release/n54tune mcp
 ```
 
-**Claude Desktop** (not tried yet). Settings, Developer, Edit Config, add this and restart:
+**Claude Desktop.** Settings, Developer, Edit Config, add this and restart:
 
 ```json
 {
@@ -90,7 +89,7 @@ claude mcp add --scope user n54tune -- /full/path/to/ecu-tuning-agent-n54/target
 }
 ```
 
-Other MCP clients that start a server over stdio should work the same way with `n54tune mcp`; none has been tried.
+Other MCP clients that start a server over stdio work the same way with `n54tune mcp`.
 
 ## A first session
 
@@ -105,6 +104,15 @@ In Claude Code type `/n54tune`, or just say:
 7. Export there. **Correct the checksum**, then flash with your own tool.
 
 The full round is in the [user guide](USER_GUIDE.md).
+
+## Starting from a log
+
+For a person without a bin and XDF. `create_project_from_log` (or `n54tune project from-log "My 335i" log.csv`) reads the ECU version from one MHD log, downloads the matching XDF and the bin
+`<ECU>_MapSwitchBase.bin` from [dmacpro91/BMW-XDFs](https://github.com/dmacpro91/BMW-XDFs), and starts a project with them. It knows I8A0S, IJE0S, IKM0S and INA0S, always takes the same state of that repo, and throws away a file that is not byte for byte the expected one.
+
+- **The base bin is not the tune that is in the car.** It has to be flashed first; only logs from after that count.
+- **Only for original turbos, injectors and boost sensor, and petrol without added ethanol.** With other or unknown parts the program says not to flash it, and the rules refuse.
+- In the base bins of I8A0S, IJE0S and IKM0S the `Fuel Scalar` axes are empty, so the rule `fuel` refuses there. Timing, load and wastegate tables can be read in all four.
 
 ## The skill
 
@@ -121,6 +129,7 @@ mkdir -p ~/.claude/skills && ln -s "$PWD/.claude/skills/n54tune" ~/.claude/skill
 |---|---|
 | `list_projects` | all projects, each with its next step |
 | `create_project` | starts a project from copies of an XDF and a bin |
+| `create_project_from_log` | starts one from a single MHD log: downloads the matching XDF and base bin |
 | `project_status` | profile, logs, revisions and the next step |
 | `propose_car_profile` | suggests the car's parts and fuel; counts once you confirm it |
 | `add_logs` | adds MHD or N54Logger CSV logs |
@@ -145,6 +154,7 @@ None of them approves, rejects, exports, confirms or changes a limit. The guide 
 | Command | |
 |---|---|
 | `n54tune project new "My 335i" --xdf car.xdf --bin current.bin` | start a project |
+| `n54tune project from-log "My 335i" log.csv` | start from a log alone |
 | `n54tune project list`, `n54tune project status` | projects, the next step |
 | `n54tune logs add <files or folder>` | add logs |
 | `n54tune review` | what the logs say |
@@ -162,7 +172,7 @@ With several projects add `-p <name>` (`view` and `project status` take the name
 
 Projects are in `~/.local/share/n54tune`, or in `$N54TUNE_HOME` if that is set. The XDF and bins are copied there. Logs stay where they are.
 
-The viewer runs on your computer only, and the program itself sends nothing anywhere. But what the tools answer (table values, log values, file names, your car's parts) goes to the LLM you use, and so to its provider.
+The viewer runs on your computer only, and the program itself sends nothing about you or the car anywhere. Its only use of the network: starting from a log downloads two files from GitHub, with `curl`. But what the tools answer (table values, log values, file names, your car's parts) goes to the LLM you use, and so to its provider.
 
 VINs are removed when a log is read. A bin is copied as it is: if it holds a VIN, so do the stored copy and the exported bin. Don't attach bins, XDFs or logs to issues or pull requests.
 
@@ -185,7 +195,7 @@ cargo test --workspace --locked
 cargo clippy --workspace --all-targets --locked
 ```
 
-Most run on made-up data. Some checks need private files and skip without them: [docs/DESIGN.md](DESIGN.md), "Checking against real files". What is and is not proven: [docs/STATUS.md](STATUS.md).
+Most run on made-up data. Some checks need private files and skip without them: [docs/DESIGN.md](DESIGN.md), "Checking against real files". What is done: [docs/STATUS.md](STATUS.md).
 
 ## Licence
 

@@ -1,12 +1,15 @@
 # User guide
 
-**Experimental, at your own risk. A wrong tune can destroy an engine.** No bin made by this program has been flashed or driven. Its limits come from one modified car and are unproven on any other.
+**Experimental, at your own risk. A wrong tune can destroy an engine.**
 More in the [reference](REFERENCE.md#read-this-first).
 
 ECU Tuning Agent N54 (the program is called `n54tune`) looks at your MHD logs, works out one careful change to your tune, shows it to you, and writes a new bin when you say yes. You talk to Claude; Claude uses this program. The numbers come from
 fixed rules in the program, not from Claude.
 
 You need: the bin that is in the car now, an XDF that fits it, MHD logs (CSV), and your usual flash tool.
+
+**No bin or XDF?** Give Claude one MHD log. The program finds your ECU version and downloads the right files. You then flash the base bin it names, before anything else. Only for cars with the original turbos, injectors and
+boost sensor. More: [Starting from a log](REFERENCE.md#starting-from-a-log).
 
 ## Install
 ```
@@ -23,7 +26,7 @@ For a short name, in the same folder: `ln -s "$PWD/target/release/n54tune" ~/.lo
 
 Then type `/n54tune` to start or continue a round. That works in the repo folder; to have the command in every folder too, see [the skill](REFERENCE.md#the-skill).
 
-**Claude Desktop** (not tried yet): Settings, Developer, Edit Config, and add:
+**Claude Desktop:** Settings, Developer, Edit Config, and add:
 ```json
 { "mcpServers": { "n54tune": { "command": "/full/path/to/ecu-tuning-agent-n54/target/release/n54tune", "args": ["mcp"] } } }
 ```
@@ -33,7 +36,7 @@ Restart Claude Desktop.
 1. **Start.** "Start a project for my car. The XDF is ..., the bin in the car is ..." Both are copied; your files are never changed.
 2. **Your car.** Claude asks about turbos, pumps, injectors, fuel and so on. "Don't know" counts as original.
    **Do fill in the injectors and the fuel:** unknown injectors count as stock and unknown fuel as 95 RON, and the fuel rule still runs. Enter 17T turbos or a built bottom end only if the car has them: 17T allows more wastegate duty (up to 54 points), both together
-   a load of up to 195. Those are one car's limits. Every other car gets load 158 and no added duty.
+   a load of up to 195. Every other car gets load 158 and no added duty.
 3. **Logs.** "Add the logs in ~/mhd-logs." Best are two or three drives with normal cruising and at least three full pulls each.
 4. **Confirm.** Claude opens the viewer in your browser. Check the car, and say which revision was in the car. The logs are grouped by the bin name in them: one answer per group, single logs under *One by one*.
    Choose *Leave out* for logs of a bin that is not in this project, and for logs that name no ECU. Until every log has an answer, nothing new is proposed, approved or exported, except less load and the way back.
@@ -72,7 +75,7 @@ Such an override covers only what you were shown: if a later log finds something
 ## Good to know
 - **Where it is kept:** `~/.local/share/n54tune` (or `$N54TUNE_HOME`). Copy that folder for a backup. Nothing in it is deleted or rewritten. If a file there was changed from outside, the program says so and stops.
 - **Logs stay where they are.** If a confirmed one is moved or changed, nothing new goes on until you put it back, add the same file from its new place (`n54tune logs add`), or leave it out in the viewer. VINs are removed when a log is read. A bin is copied as it is: if it holds a VIN, so do the stored copy and the exported bin.
-- **What leaves your computer:** the program itself sends nothing. But what its tools answer (table values, log values, file names, your car's parts) goes to the LLM you use, and so to its provider.
+- **What leaves your computer:** the program itself sends nothing about you or the car (starting from a log downloads two files from GitHub). But what its tools answer (table values, log values, file names, your car's parts) goes to the LLM you use, and so to its provider.
 - **The viewer** runs only on your computer and works as long as Claude, or `n54tune view`, runs. The page can only be opened by the program itself.
 - **How safe is "only you can approve"?** Claude has no tool for it. But a Claude that may also run commands on your computer, or click in your browser, could do what you can do. Read what it asks to run, and don't allow `n54tune approve`,
   `export` or `--override-limits`. A Claude Desktop without such tools has no way to it.

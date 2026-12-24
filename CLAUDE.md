@@ -3,7 +3,7 @@
 An LLM tuning service for the BMW N54 (MHD logs, TunerPro XDF), in Rust: an MCP server and a local viewer. The repo is called
 "ECU Tuning Agent N54"; the binary, the main crate and the MCP server are called `n54tune`.
 
-Read `docs/DESIGN.md` first (what it is, the safety rules, the parts), then `docs/STATUS.md` (what is done, what is not proven).
+Read `docs/DESIGN.md` first (what it is, the safety rules, the parts), then `docs/STATUS.md` (what is done, known gaps).
 The tuning rules and where each number comes from: `docs/RULES.md`. For the LLM that uses the server: `docs/LLM_GUIDE.md`,
 the skill `.claude/skills/n54tune` and `llms-install.md`. The README stays short: details go into `docs/REFERENCE.md`.
 

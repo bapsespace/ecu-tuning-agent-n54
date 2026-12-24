@@ -153,6 +153,13 @@ enum ProjectCommand {
         #[arg(long)]
         bin: String,
     },
+    /// Start a project from one MHD log: fetches the matching XDF and base bin
+    FromLog {
+        /// Short name
+        name: String,
+        /// An MHD log (CSV) of this car
+        log: String,
+    },
     /// All projects
     List,
     /// One project and its next step
@@ -313,6 +320,15 @@ pub fn main() -> Result<()> {
             for n in notes {
                 say(&format!("Note: {n}"));
             }
+            say(&status_text(&p));
+        }
+        Command::Project(ProjectCommand::FromLog { name, log }) => {
+            let (p, notes, ecu, bin) = s.create_from_log(&name, &here(&log)?)?;
+            say(&format!("ECU {ecu}. Files from {}", crate::base::SOURCE));
+            for n in notes {
+                say(&format!("Note: {n}"));
+            }
+            say(&format!("Base bin to flash first, only with the original turbos, injectors and boost sensor: {}", bin.display()));
             say(&status_text(&p));
         }
         Command::Project(ProjectCommand::List) => {

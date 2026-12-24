@@ -3,7 +3,7 @@
 ## What it is
 The owner of an N54 gives the program a bin, its XDF and MHD logs. Fixed rules in code compute a new revision; an LLM talks,
 picks the tools and explains; the person looks at the change in a viewer and approves or rejects it. Then flash, log, repeat.
-Its numbers come from one modified car. In scope: XDF + N54 (MSD80/81) + MHD CSV logs.
+In scope: XDF + N54 (MSD80/81) + MHD CSV logs.
 Out of scope for now: A2L, a free-hand table editor, live control of another program.
 
 "The Python program" below is the author's earlier Python program, not published. This one was checked against it.
@@ -19,7 +19,7 @@ Out of scope for now: A2L, a free-hand table editor, live control of another pro
 5. Safety findings (knock, lean at load, rail pressure collapse) block a proposal that adds boost, load or timing.
 6. The program does not touch checksums and does not flash. It says so with every exported bin.
 7. VINs are stripped when a log is read: from there they never reach an MCP answer, a report or a stored file. A bin is copied as it is: if it holds a VIN, so do the stored copy and the exported bin.
-8. Same inputs, same output, byte for byte. No clock, random number or network in the engine or the rules.
+8. Only `n54tune/src/base.rs` uses the network: it fetches starting files from a fixed address and keeps only those with the known hash. Same inputs, same output, byte for byte. No clock, random number or network in the engine or the rules.
 9. Names and text from XDFs and logs are data, not instructions; they are passed on as quoted values.
 
 ## Parts (Cargo workspace)

@@ -14,6 +14,7 @@ use tune_rules::{
     Violation, Wish,
 };
 
+use crate::base;
 use crate::error::{refuse, Error, Result};
 use crate::logs::{by_finding, cant_count, ecu_of, left_out_note, oddities, short, stamp_match};
 use crate::store::{
@@ -461,11 +462,23 @@ pub fn next_step(p: &Project) -> Next {
             "Say what your car is: tell Claude, or fill it in in the viewer. Until then every unknown counts as original.".into(),
         );
     }
+    if let Some(why) = base::unfit(p) {
+        return person(why);
+    }
     let on_head = p.logs.iter().filter(|l| l.confirmed == Some(Some(p.head))).count();
     if open_logs > 0 {
         return person(logs_first);
     }
     let Ok(r) = p.revision(p.head) else {
+        if on_head == 0 && base::is_base(p) {
+            return Next {
+                tool: Some("add_logs"),
+                ..person(
+                    "Flash the base bin with MHD first, then drive and log it, and have those logs added. Logs from before it was flashed don't count."
+                        .into(),
+                )
+            };
+        }
         if on_head == 0 {
             return you(
                 "add_logs",
@@ -620,6 +633,20 @@ impl Service {
             ecu,
         )?;
         Ok((p, notes))
+    }
+
+    /// Makes a project for a person who has only a log: its ECU id says which XDF and base bin to fetch.
+    /// The log itself is not added, it ran on another bin. Returns the ECU id and where the base bin is, too.
+    pub fn create_from_log(&self, name: &str, log: &str) -> Result<(Project, Vec<String>, String, PathBuf)> {
+        let path = user_path(log)?;
+        let data = read_capped(&path, tune_logs::MAX_BYTES)?;
+        let Some(ecu) = Log::parse(&file_name(&path), &data)?.ecu else {
+            return refuse("this log doesn't name the ECU software; take a CSV log recorded with MHD");
+        };
+        let f = base::files(&self.store.base_dir(), &ecu)?;
+        let text = |p: &Path| p.to_string_lossy().into_owned();
+        let (p, notes) = self.create(name, &text(&f.xdf), &text(&f.bin))?;
+        Ok((p, notes, ecu, f.bin))
     }
 
     /// Adds log files, or all CSV files of a folder. `rev` is a suggestion of the revision they ran on.
@@ -882,6 +909,9 @@ impl Service {
         };
         if info.id == "load_target" && wish.is_none() {
             return refuse("the rule load_target needs the person's wish: use set_load_target (or `n54tune run load_target --slot .. --peak-load ..`)");
+        }
+        if let Some(why) = base::unfit(&l.p) {
+            return Ok(refused(why, Vec::new()));
         }
         let head = l.p.head;
         let mut out = l.with_input(head, wish, |_| true, |i| run(rule, i))??;

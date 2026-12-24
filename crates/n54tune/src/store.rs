@@ -718,6 +718,11 @@ impl Store {
         Store { root }
     }
 
+    /// Where fetched starting files are kept.
+    pub fn base_dir(&self) -> PathBuf {
+        self.root.join("base")
+    }
+
     fn projects_dir(&self) -> PathBuf {
         self.root.join("projects")
     }
