@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "n54tune": {
+      "command": "${CLAUDE_PROJECT_DIR:-.}/target/release/n54tune",
+      "args": ["mcp"]
+    }
+  }
+}

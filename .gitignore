@@ -1,0 +1,16 @@
+/target
+# Local expected values for the checks against real files
+/data
+/.cargo/
+.env*
+
+# Tunes, definitions and logs never go into git
+*.bin
+*.BIN
+*.xdf
+*.XDF
+*.a2l
+*.A2L
+*.csv
+*.CSV
+*.dump

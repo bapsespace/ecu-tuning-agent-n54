@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = ["crates/tune-core", "crates/tune-logs", "crates/tune-rules", "crates/n54tune"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace.dependencies]
+tune-core = { path = "crates/tune-core" }
+tune-logs = { path = "crates/tune-logs" }
+tune-rules = { path = "crates/tune-rules" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+[profile.dev]
+opt-level = 1

@@ -1,0 +1,14 @@
+[package]
+name = "tune-rules"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+tune-core.workspace = true
+tune-logs.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
