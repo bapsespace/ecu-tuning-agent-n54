@@ -47,7 +47,7 @@ def loop(t):
     steps = [
         ("Log", "Drive and record", "with MHD", "you"), ("Review", "Knock, lean, fuel", "pressure, boost", "code"),
         ("Propose", "One small change,", "within hard limits", "code"), ("Approve", "Look at it in the", "viewer, yes or no", "you"),
-        ("Flash", "Checksum and flash", "with your own tool", "you"),
+        ("Flash", "Export and flash", "with your own tool", "you"),
     ]
     who = {"you": (t["orange"], t["osoft"], "YOU"), "code": (t["blue"], t["soft"], "RULES")}
     b = box(1, 1, 1198, 298, t["bg"], t["line"], 24)

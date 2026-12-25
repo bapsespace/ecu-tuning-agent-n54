@@ -111,9 +111,41 @@ fn decisions() {
     assert_eq!(b.post("/api/p/car/r/1/export", json!({ "folder": "out", "name": "" })).status, 422);
     let w = b.done("/api/p/car/r/1/export", json!({ "folder": car.path("out"), "name": "mine" }));
     assert_eq!(w["path"], car.path("out/mine.bin"));
+    // the map was edited, so its checksum had to change, and nothing but that differs from what was approved
+    assert!(w["checksums"]["ok"] == true && w["checksums"]["text"].as_str().unwrap().contains("corrected (the map)"), "{w}");
+    let written = std::fs::read(car.path("out/mine.bin")).unwrap();
+    let fixed = tune_core::fix_checksums(&tune_core::Bin::from_bytes(written.clone())).unwrap();
+    assert!(fixed.corrected.is_empty());
+    let first = std::fs::read(car.bin()).unwrap();
+    let base = tune_core::fix_checksums(&tune_core::Bin::from_bytes(first.clone())).unwrap();
+    assert!(base.corrected.is_empty() && first[0x4_0304..0x4_0308] != written[0x4_0304..0x4_0308]);
+    assert!((0..first.len()).filter(|i| first[*i] != written[*i]).all(|i| (0x4_0304..0x4_0308).contains(&i) || (0x5_0000..0x7_0000).contains(&i)));
     std::fs::write(car.path("out/other.bin"), "keep").unwrap();
     assert_eq!(b.post("/api/p/car/r/1/export", json!({ "folder": car.path("out"), "name": "other" })).status, 422);
     assert_eq!(std::fs::read(car.path("out/other.bin")).unwrap(), b"keep");
     b.done("/api/p/car/r/1/not_driven", json!({}));
     assert!(!b.get("/api/p/car").body.contains(VIN) && !page.to_string().contains(VIN));
+}
+
+/// A bin whose checksums this program does not know is still exported, as it was approved, and the person is told.
+#[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
+fn unknown_checksums_are_said() {
+    let car = Car::new("checksums");
+    let mut first = std::fs::read(car.bin()).unwrap();
+    first[0x8_062B] = b'X';
+    std::fs::write(car.bin(), &first).unwrap();
+    car.create();
+    car.ok(&["logs", "add", &car.path("knock1.csv"), &car.path("knock2.csv")]);
+    let (_v, b) = View::start(&car);
+    b.done("/api/p/car/profile", profile());
+    b.done("/api/p/car/logs", json!({ "logs": [["L1", 0], ["L2", 0]] }));
+    car.ok(&["run", "timing"]);
+    let page = b.get("/api/p/car/r/1").json();
+    assert!(page["checksums"]["ok"] == false, "said before the export too");
+    b.done("/api/p/car/r/1/approve", json!({ "bin": page["revision"]["bin"] }));
+    let w = b.done("/api/p/car/r/1/export", json!({ "folder": car.path("out"), "name": "x" }));
+    assert!(w["checksums"]["ok"] == false && w["checksums"]["text"].as_str().unwrap().contains("NOT corrected"), "{w}");
+    let written = std::fs::read(car.path("out/x.bin")).unwrap();
+    assert_eq!(first[0x4_0304..0x4_0308], written[0x4_0304..0x4_0308]);
 }

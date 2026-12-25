@@ -1,5 +1,7 @@
 **Experimental. A wrong tune can destroy an engine.** Read the README before you use it, and check every change yourself before you flash it.
 
+**New in 0.2.0:** the export corrects the checksums of the bin (IKM0S, IJE0S, INA0S, I8A0S). For any other bin it tells you that your flash tool must do it. Right checksums don't make a tune safe.
+
 Which file is for which computer:
 
 | Your computer | File |

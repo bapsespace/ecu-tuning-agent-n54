@@ -1,6 +1,6 @@
 # Status
 
-**Version 0.1.0 works end to end.**
+**Version 0.2.0 works end to end.**
 
 | Part | State | How it was checked |
 |---|---|---|
@@ -14,7 +14,7 @@
 The comparisons with real files need private files, so only the author can repeat them. The other tests run anywhere, on made-up data.
 
 ## Good to know
-- Checksums are the flash tool's job.
+- Checksums: corrected at export for IKM0S, IJE0S, INA0S and I8A0S, compared with real bins on a computer. Any other bin is left to the flash tool, and the program says so.
 - The limits depend on the parts entered:
   - A car entered with 17T turbos **and** a built bottom end gets a load limit of 195.
   - Any car entered with 17T turbos may also get more wastegate duty, up to 54 points.

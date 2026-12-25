@@ -16,7 +16,7 @@ use crate::store::{Actor, Override, Project, Store};
 use crate::system::{self, HERE};
 use crate::view::{Opened, Viewer};
 
-/// Tunes a BMW N54 (MSD80/81) from its bin, XDF and MHD logs. It does not fix checksums and does not flash.
+/// Tunes a BMW N54 (MSD80/81) from its bin, XDF and MHD logs. It does not flash.
 #[derive(Parser)]
 #[command(name = "n54tune", version)]
 struct Args {
@@ -415,7 +415,9 @@ pub fn main() -> Result<()> {
                 return refuse(format!("not exported, first the logs: {why}"));
             }
             let broken = l.left(revision)?;
-            let mut what = format!("Write {} r{revision} into {to}. The checksum is NOT corrected; your flash tool must do that.\n", l.p.name);
+            let checksums = l.for_export(revision)?.1;
+            let mut what = format!("Write {} r{revision} into {to}.\n", l.p.name);
+            what += &(if checksums.ok { checksums.text } else { red(&checksums.text) } + "\n");
             if let Some(o) = &r.over {
                 what += &(red(&format!("LIMITS WERE SWITCHED OFF for it: {}", over_text(o))) + "\n");
             }
@@ -428,8 +430,8 @@ pub fn main() -> Result<()> {
             }
             let words = if broken.is_empty() { format!("export r{revision}") } else { format!("export r{revision} against the limits") };
             let who = confirm(&what, &words)?;
-            let path = s.export(who, &l.p.id, revision, &here(&to)?, name.as_deref(), Service::override_of(&broken))?;
-            say(&format!("Written: {}\nFix the checksum with your flash tool before flashing.", path.display()));
+            let (path, checksums) = s.export(who, &l.p.id, revision, &here(&to)?, name.as_deref(), Service::override_of(&broken))?;
+            say(&format!("Written: {}\n{}", path.display(), checksums.text));
         }
     }
     Ok(())

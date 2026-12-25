@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/tune-core", "crates/tune-logs", "crates/tune-rules", "crates/n54tune"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 publish = false
 license = "GPL-3.0-only"

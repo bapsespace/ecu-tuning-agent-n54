@@ -36,8 +36,8 @@ By hand: [Install](REFERENCE.md#install). If your computer warns about the progr
 6. **A change.** Claude runs the rules in a fixed order: knock (takes timing out, never adds any), fuel, wastegate. If you want more or less power, say so. Often the answer is "no change". That is good news.
 7. **Look at it.** The viewer shows what changes and why, each table before, after and as a difference, and a 3D graph you can turn. Changed cells are outlined; click one for its evidence. Below is a pull from the logs behind it.
 8. **Approve or reject.** Only you can. If you reject, write why; Claude sees it.
-9. **Export.** Choose a folder. A new file is written; an existing one is never replaced.
-10. **Flash.** **Correct the checksum with your own tool**, then flash. This program does neither.
+9. **Export.** Choose a folder. A new file is written; an existing one is never replaced. Its checksums are corrected. If that isn't possible for your bin, the program says so, and your flash tool has to do it.
+10. **Flash** with your own tool. This program doesn't. If your tool corrects checksums too, let it.
 11. **Drive, log, repeat.** Add the new logs and ask how it went. If it got worse, the first offer is the way back.
 
 ## Without Claude
@@ -57,7 +57,7 @@ for `approve`. It stays marked in red for good.
 Such an override covers only what you were shown: if a later log finds something, or more of the same, it needs a new one.
 
 ## What it will not do
-- Correct checksums, or flash.
+- Flash, or change the boot part of a bin.
 - Add ignition timing. Go above the limits in `docs/RULES.md` for your parts.
 - Change more than one kind of thing at a time, or go on before the last change was judged (you can say in the viewer that a revision was never driven).
 - Change a cell without enough data.

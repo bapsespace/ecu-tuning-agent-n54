@@ -181,3 +181,39 @@ fn same_as_the_python_program() {
     std::fs::remove_dir_all(&dir).unwrap();
     assert!(failures.is_empty(), "{:#?}", &failures[..failures.len().min(12)]);
 }
+
+/// Every full bin below `N54_BINS_DIR` (or `N54_TUNING_DIR`): its checksums can be corrected, and then stay right.
+/// The factory bins (`*_original.bin`) are right from the start, which is what shows that the method is the real one.
+#[test]
+#[ignore = "needs real bins"]
+fn checksums_of_real_bins() {
+    let Some(root) = std::env::var_os("N54_BINS_DIR").or_else(|| std::env::var_os("N54_TUNING_DIR")) else {
+        return eprintln!("skipped: N54_BINS_DIR is not set");
+    };
+    let (mut folders, mut seen, mut factory) = (vec![PathBuf::from(root)], 0, 0);
+    while let Some(folder) = folders.pop() {
+        for path in std::fs::read_dir(folder).unwrap().map(|e| e.unwrap().path()) {
+            if path.is_dir() && !path.is_symlink() {
+                folders.push(path);
+            } else if path.extension().is_some_and(|e| e == "bin") && path.metadata().is_ok_and(|m| m.len() == 0x20_0000) {
+                let name = path.file_name().unwrap().to_string_lossy().into_owned();
+                let done = match fix_checksums(&Bin::load(&path).unwrap()) {
+                    Ok(done) => done,
+                    Err(e) if name.ends_with("_original.bin") => panic!("{name}: {e}"),
+                    Err(e) => {
+                        eprintln!("not known: {name}: {e}");
+                        continue;
+                    }
+                };
+                assert!(fix_checksums(&done.bin).unwrap().corrected.is_empty(), "{name}");
+                if name.ends_with("_original.bin") {
+                    assert!(done.corrected.is_empty(), "{name}: {:?}", done.corrected);
+                    factory += 1;
+                }
+                seen += 1;
+            }
+        }
+    }
+    eprintln!("{seen} bins, {factory} of them from the factory");
+    assert!(seen > 0);
+}

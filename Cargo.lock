@@ -485,7 +485,7 @@ dependencies = [
 
 [[package]]
 name = "n54tune"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "axum",
  "clap",
@@ -873,7 +873,7 @@ checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
 
 [[package]]
 name = "tune-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "roxmltree",
  "serde",
@@ -883,7 +883,7 @@ dependencies = [
 
 [[package]]
 name = "tune-logs"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -892,7 +892,7 @@ dependencies = [
 
 [[package]]
 name = "tune-rules"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",

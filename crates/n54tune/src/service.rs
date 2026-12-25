@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use serde::Serialize;
 use serde_json::{json, Value};
-use tune_core::{apply, diff, read_table, write_new, Bin, CellEdit, Diff, TableView, Xdf};
+use tune_core::{apply, diff, fix_checksums, read_table, write_new, Bin, CellEdit, Diff, TableView, Xdf};
 use tune_logs::{find_pulls, scrub, Log, Pull};
 use tune_rules::{
     check_limits, judge, review, rules, run, CarProfile, Finding, Input, Judgement, LogSource, Outcome, Review, Status, Verdict,
@@ -179,11 +179,42 @@ fn ecu_id(bin: &[u8]) -> Option<String> {
         .then(|| raw.iter().map(|b| char::from(*b)).collect())
 }
 
+/// What became of the checksums in an exported bin.
+#[derive(Debug, Clone, Serialize)]
+pub struct Checksums {
+    /// All that this program looks at are right in the exported file.
+    pub ok: bool,
+    /// The same for a person.
+    pub text: String,
+}
+
 impl Loaded {
     /// A revision's bin.
     pub fn bin(&self, rev: u32) -> Result<&Arc<Bin>> {
         self.bins.get(&rev).ok_or_else(|| {
             Error::NotFound(format!("there is no revision r{rev}; this project has r0 (the start) to r{}", self.p.revisions.len()))
+        })
+    }
+
+    /// The bin as it is exported, and what to tell the person about its checksums. A bin this program does not know well
+    /// enough stays as it is.
+    pub fn for_export(&self, rev: u32) -> Result<(Bin, Checksums)> {
+        let bin = self.bin(rev)?.as_ref();
+        Ok(match fix_checksums(bin) {
+            Ok(c) => {
+                let mut text = match c.corrected.as_slice() {
+                    [] => "The checksums are right.".to_string(),
+                    all => format!("The checksums are corrected ({}).", all.join(", ")),
+                };
+                if !c.has_boot {
+                    text += " This bin has no boot part, so that part was not checked.";
+                }
+                (c.bin, Checksums { ok: true, text })
+            }
+            Err(why) => {
+                let text = format!("The checksums are NOT corrected: {why}. Your flash tool has to do that before you flash.");
+                (bin.clone(), Checksums { ok: false, text })
+            }
         })
     }
 
@@ -490,7 +521,7 @@ pub fn next_step(p: &Project) -> Next {
     };
     let head = p.head;
     if r.state == State::Approved {
-        return person(format!("Export r{head} in the viewer, fix the checksum with the flash tool and flash it."));
+        return person(format!("Export r{head} in the viewer, which also corrects the checksums or says that it can't, and flash it with your own tool."));
     }
     if r.not_driven {
         return you(
@@ -1145,7 +1176,7 @@ impl Service {
         format!("{}_{}_r{rev}.bin", p.ecu.as_deref().unwrap_or("N54"), p.id)
     }
 
-    /// Writes the current approved revision as a new file.
+    /// Writes the current approved revision as a new file, with its checksums corrected where that is possible.
     pub fn export(
         &self,
         who: Person,
@@ -1154,7 +1185,7 @@ impl Service {
         folder: &str,
         name: Option<&str>,
         over: Option<Override>,
-    ) -> Result<PathBuf> {
+    ) -> Result<(PathBuf, Checksums)> {
         let l = self.load(Some(project))?;
         if rev == 0 {
             return refuse("r0 is the bin you gave; there is nothing to export");
@@ -1185,11 +1216,12 @@ impl Service {
             return refuse(why);
         }
         let path = folder.join(&name);
-        write_new(l.bin(rev)?, &path)?;
+        let (bin, checksums) = l.for_export(rev)?;
+        write_new(&bin, &path)?;
         self.store
             .append(&l.p, vec![Event::Exported { rev, name, by: who.0, over }])
             .map_err(|e| Error::Refused(format!("{} was written, but the project could not note it: {e}", path.display())))?;
-        Ok(path)
+        Ok((path, checksums))
     }
 }
 

@@ -23,4 +23,4 @@ What the person wants, if they said it: $ARGUMENTS
 Approving, rejecting, exporting, confirming the car or a log's revision, and switching off a limit belong to the person, in the viewer or their own terminal. If you have a shell or a
 browser tool, leave `n54tune approve`, `reject`, `export`, `--override-limits`, the viewer's buttons and the project store to them.
 
-With every exported bin say: the checksum must be corrected with their own tool before flashing, a wrong tune can destroy an engine, and "no finding" is no proof of a healthy engine.
+With every exported bin say: what the export said about the checksums (if they are not corrected, their flash tool must do it before flashing), that right checksums don't make a tune safe, a wrong tune can destroy an engine, and "no finding" is no proof of a healthy engine.

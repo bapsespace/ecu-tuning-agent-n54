@@ -16,7 +16,7 @@ The program, its main crate and the MCP server are called `n54tune`.
   - 17T turbos, with any bottom end: also more wastegate duty, up to 54 points.
   - Everything else: a load limit of 158 and no added wastegate duty.
 - **Fill in the injectors and the fuel.** If you leave them out they count as stock injectors and 95 RON, and the fuel rule still runs.
-- **It does not correct checksums and does not flash.** Your own flash tool must do both.
+- **It does not flash.** You do that with your own tool. The export corrects the checksums of the bins it knows ([which ones](#checksums)); for any other it says so, and your flash tool must do it.
 - **It can miss danger.** MHD logs have about 10 rows a second. A single-cylinder misfire or short knock may not be in them. "No finding" does not mean the engine is healthy.
 - **You are responsible** for what you flash and drive. Check every change yourself, or have someone check it who knows this engine. Keep a bin you know is good, and a way to flash it.
 - **The law differs from place to place.** A changed tune can break emissions rules, end the car's road approval or affect insurance and warranty. Finding out is up to you.
@@ -40,7 +40,7 @@ click in your browser, could do what you can do. Read what it asks to run, and s
 
 ## What it does not do
 
-- Flash, correct checksums, or read from the car.
+- Flash, or read from the car.
 - Let the LLM write table values, approve, export or change a limit.
 - Tune other engines or ethanol blends, or edit tables freely.
 - Contain any bins, XDFs or logs. **Best you bring your own:** the bin that is in the car now, an XDF that fits it, and MHD logs. Without a bin and XDF, see [Starting from a log](#starting-from-a-log). The rules find tables by exact title (listed in [docs/RULES.md](RULES.md), section 0.1)
@@ -52,7 +52,7 @@ click in your browser, could do what you can do. Read what it asks to run, and s
 2. You add logs, and confirm in the viewer what the car is and which revision each log ran on.
 3. The rules review the logs, then compute a change or say why not. The result is a proposal: a new revision nobody has approved yet.
 4. Hard limits in code check the proposal when it is made, and again when it is exported. Only a person can switch them off for one revision, in a terminal with a typed confirmation. The revision stays marked for good.
-5. You approve and export, correct the checksum and flash with your own tool, drive and log. Then it starts again at the logs.
+5. You approve and export; the exported file gets its checksums corrected. You flash with your own tool, drive and log. Then it starts again at the logs.
 
 The parts and the safety rules are described in [docs/DESIGN.md](DESIGN.md). Every number in the rules and its source is in [docs/RULES.md](RULES.md).
 
@@ -172,7 +172,7 @@ In Claude Code type `/n54tune`, or just say:
 4. The viewer opens. Confirm the car, and which revision each group of logs ran on. Be exact: a log tied to the wrong revision gives a wrong result.
 5. "What do the logs say?" A *stop* finding means no full throttle until it is understood.
 6. "Is there anything to change?" If a rule proposes something, look at it in the viewer and approve or reject it.
-7. Export there. **Correct the checksum**, then flash with your own tool.
+7. Export there. Read what it says about the checksums, then flash with your own tool.
 
 The full round is in the [user guide](USER_GUIDE.md).
 
@@ -184,6 +184,15 @@ For a person without a bin and XDF. `create_project_from_log` (or `n54tune proje
 - **The base bin is not the tune that is in the car.** It has to be flashed first; only logs from after that count.
 - **Only for original turbos, injectors and boost sensor, and petrol without added ethanol.** With other or unknown parts the program says not to flash it, and the rules refuse.
 - In the base bins of I8A0S, IJE0S and IKM0S the `Fuel Scalar` axes are empty, so the rule `fuel` refuses there. Timing, load and wastegate tables can be read in all four.
+
+## Checksums
+
+An ECU bin holds checksums over its own contents, and an edited table makes some of them wrong. The export corrects those of the map and the program: a CRC and a sum in each.
+
+- **Which bins:** full 2 MB bins of IKM0S, IJE0S, INA0S and I8A0S. For anything else the file is written as you approved it, and the program tells you that your flash tool must correct the checksums.
+- **The boot part** is only checked, never changed. If one of its checksums is wrong, the program corrects nothing and tells you: the bin may be damaged. Some bins come without a boot part; then it says that this part was not checked.
+- **The revision you approve stays as it is.** Only the exported file has the corrected checksums.
+- **It does not look at signatures,** and right checksums say nothing about whether the tune is good.
 
 ## The skill
 

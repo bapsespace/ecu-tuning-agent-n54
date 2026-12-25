@@ -335,8 +335,8 @@ fn decide(s: &Service, id: &str, rev: u32, what: &str, b: &Bytes) -> Result<Valu
                 name: String,
             }
             let e: Export = body(b)?;
-            let path = s.export(who, id, rev, &e.folder, Some(&e.name), None)?;
-            Ok(json!({ "path": path.display().to_string() }))
+            let (path, checksums) = s.export(who, id, rev, &e.folder, Some(&e.name), None)?;
+            Ok(json!({ "path": path.display().to_string(), "checksums": checksums }))
         }
         _ => Err(Error::NotFound("no such action".into())),
     }
@@ -406,7 +406,7 @@ fn revision_page(l: &Loaded, rev: u32) -> Result<Value> {
         "reasons": r.proposal.reasons, "findings": r.proposal.findings,
         "problems": l.check(rev)?, "left": l.left(rev)?, "logs_first": l.logs_first(rev)?, "left_out": left_out(&l.p),
         "tables": tables, "bytes": diff.bytes_differing, "outside": diff.outside.len(), "pulls": pulls,
-        "export_name": Service::export_name(&l.p, rev),
+        "export_name": Service::export_name(&l.p, rev), "checksums": l.for_export(rev)?.1,
     }))
 }
 

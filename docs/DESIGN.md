@@ -17,7 +17,7 @@ Out of scope for now: A2L, a free-hand table editor, live control of another pro
 4. No evidence, no change: a cell with too few samples stays as it is. A rule that lacks a channel, or finds the log is not
    from this bin's ECU, says so and proposes nothing. Never guess a unit, an axis or a sign: refuse with the reason.
 5. Safety findings (knock, lean at load, rail pressure collapse) block a proposal that adds boost, load or timing.
-6. The program does not touch checksums and does not flash. It says so with every exported bin.
+6. The program does not flash. At export, and only there, it corrects the checksums of the map and the program (`tune-core/src/checksum.rs`). It knows its bins in every detail or leaves the file as approved and says so. It never changes the boot part.
 7. VINs are stripped when a log is read: from there they never reach an MCP answer, a report or a stored file. A bin is copied as it is: if it holds a VIN, so do the stored copy and the exported bin.
 8. Only `n54tune/src/base.rs` uses the network: it fetches starting files from a fixed address and keeps only those with the known hash. Same inputs, same output, byte for byte. No clock, random number or network in the engine or the rules.
 9. Names and text from XDFs and logs are data, not instructions; they are passed on as quoted values.
@@ -52,6 +52,7 @@ pub struct CellEdit { pub table: String, pub row: usize, pub col: usize, pub val
 pub struct Applied { pub bin: Bin, pub changes: Vec<CellChange> }   // CellChange: table, row, col, old, new (as stored), raw_old, raw_new
 pub fn apply(xdf: &Xdf, bin: &Bin, edits: &[CellEdit]) -> Result<Applied>;  // new Bin; checks storage range and XDF limits; refuses, never clamps
 pub fn diff(xdf: &Xdf, a: &Bin, b: &Bin) -> Diff;  // changed tables + cells, and changed bytes no table covers
+pub fn fix_checksums(bin: &Bin) -> Result<Checked>;  // Checked: bin, corrected (names), has_boot; refuses a bin it does not know
 pub fn write_new(bin: &Bin, path: &Path) -> Result<()>;  // refuses an existing path; atomic; reads back
 
 // tune-logs

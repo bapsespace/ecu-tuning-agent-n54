@@ -13,7 +13,7 @@
 <p align="center"><b>An MCP server and local viewer for tuning the BMW N54 from its bin, a TunerPro XDF and MHD logs.</b></p>
 
 > [!CAUTION]
-> **Experimental. A wrong tune can destroy an engine.** It does not correct checksums and does not flash.
+> **Experimental. A wrong tune can destroy an engine.** It does not flash, and correct checksums don't make a tune safe.
 > "No finding" does not mean the engine is healthy. [Read this before you use it](docs/REFERENCE.md#read-this-first).
 
 ## One round
