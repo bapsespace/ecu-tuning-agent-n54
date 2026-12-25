@@ -93,9 +93,10 @@ pub fn write_new(bin: &Bin, path: &Path) -> Result<()> {
             Err(e) => return Err(io(e)),
         }
     };
-    let placed = (|| {
-        file.write_all(&bin.data).map_err(io)?;
-        file.sync_all().map_err(io)?;
+    let written = file.write_all(&bin.data).and_then(|()| file.sync_all());
+    // closed before it gets its name and is taken away: Windows keeps the name of an open file
+    drop(file);
+    let placed = written.map_err(io).and_then(|()| {
         match fs::hard_link(&tmp, path) {
             Ok(()) => Ok(()),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Err(exists()),
@@ -118,7 +119,7 @@ pub fn write_new(bin: &Bin, path: &Path) -> Result<()> {
                 })
             }
         }
-    })();
+    });
     let _ = fs::remove_file(&tmp);
     placed?;
     if fs::read(path).map_err(io)? != bin.data {

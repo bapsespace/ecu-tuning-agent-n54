@@ -21,7 +21,7 @@ The comparisons with real files need private files, so only the author can repea
   - Every other car gets a load limit of 158 and no added duty.
   - Unknown injectors count as stock and unknown fuel as 95 RON, and the fuel rule still runs. A wrong or missing entry there is not noticed.
 - N54Logger logs open, but lack the channels most rules need.
-- It is made for Linux.
+- There are downloads for Windows, macOS (Apple silicon and Intel) and Linux. The ones for Windows and macOS are not signed, so the system may warn: [what to do](REFERENCE.md#if-windows-or-macos-warns).
 - A misfire counter isn't in MHD logs: its absence is not reported.
 
 ## Known gaps

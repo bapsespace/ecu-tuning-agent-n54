@@ -3,12 +3,13 @@
 //! with it: that repo has no licence, and the bins hold BMW's software.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 use tune_rules::{CarProfile, Fuel, Injectors, MapSensor, Turbo};
 
 use crate::error::{refuse, Error, Result};
 use crate::store::{read_input, sha256, Project};
+use crate::system;
 
 /// Where the files come from, to name it.
 pub const SOURCE: &str = "https://github.com/dmacpro91/BMW-XDFs";
@@ -77,7 +78,7 @@ fn one(folder: &Path, name: &str, hash: &str) -> Result<PathBuf> {
         if sha256(&read_input(&part)?) != hash {
             return Err(Error::Damaged(format!("what came for {name} is not the file this program knows; it was thrown away")));
         }
-        std::fs::rename(&part, &path).map_err(|e| Error::Io(format!("can't store {name}"), e))
+        system::rename(&part, &path).map_err(|e| Error::Io(format!("can't store {name}"), e))
     });
     if got.is_err() {
         let _ = std::fs::remove_file(&part);
@@ -88,7 +89,7 @@ fn one(folder: &Path, name: &str, hash: &str) -> Result<PathBuf> {
 /// curl is there on Linux, macOS and Windows 10 and later. Nothing about the car is sent, only the file's name is asked for.
 fn fetch(name: &str, to: &Path) -> Result<()> {
     let url = format!("https://raw.githubusercontent.com/dmacpro91/BMW-XDFs/{COMMIT}/N54/{name}");
-    let done = Command::new("curl")
+    let done = system::curl()
         // -q first: no ~/.curlrc
         .args(["-q", "--proto", "=https", "--fail", "--silent", "--show-error", "--max-time", "60", "--max-filesize", "4000000", "--output"])
         .arg(to)

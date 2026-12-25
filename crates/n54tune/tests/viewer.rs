@@ -13,6 +13,7 @@ const POSTS: [&str; 6] = [
 ];
 
 #[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
 fn doors_are_shut() {
     let car = Car::new("doors");
     car.create();
@@ -74,6 +75,7 @@ fn doors_are_shut() {
 }
 
 #[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
 fn decisions() {
     let car = Car::new("decisions");
     car.create();
@@ -102,7 +104,8 @@ fn decisions() {
     assert_eq!(b.post("/api/p/car/r/1/reject", json!({ "note": "" })).status, 422);
 
     // a new file only, and only a file name
-    for name in ["../x.bin", "a/b.bin", ".hidden", "a\\b", &format!("{VIN}.bin")] {
+    // and one that works on Windows too: `other:x` would go into the file `other`
+    for name in ["../x.bin", "a/b.bin", ".hidden", "a\\b", &format!("{VIN}.bin"), "other:x", "CON", "nul.bin", "a?", "a\"b", "a|b"] {
         assert_eq!(b.post("/api/p/car/r/1/export", json!({ "folder": car.path("out"), "name": name })).status, 422, "{name}");
     }
     assert_eq!(b.post("/api/p/car/r/1/export", json!({ "folder": "out", "name": "" })).status, 422);

@@ -7,6 +7,7 @@ use std::process::Stdio;
 
 use common::*;
 use serde_json::json;
+use sha2::{Digest, Sha256};
 
 #[test]
 fn a_crash_halfway_leaves_the_last_good_state() {
@@ -36,6 +37,7 @@ fn a_crash_halfway_leaves_the_last_good_state() {
 }
 
 #[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
 fn a_changed_file_is_noticed() {
     let car = Car::new("tamper");
     car.create();
@@ -82,10 +84,8 @@ fn a_newer_format_is_refused() {
     car.create();
     let one = car.journal().remove(0);
     let text = fs::read_to_string(&one).unwrap().replace("\"format\": 1", "\"format\": 2");
-    // a real newer program would write a right hash; made here with sha256sum
-    fs::write(car.dir.join("e"), &text).unwrap();
-    let out = std::process::Command::new("sha256sum").arg(car.dir.join("e")).output().unwrap();
-    let hash = String::from_utf8(out.stdout).unwrap()[..64].to_string();
+    // a real newer program would write a right hash
+    let hash: String = Sha256::digest(&text).iter().map(|b| format!("{b:02x}")).collect();
     fs::remove_file(&one).unwrap();
     fs::write(one.with_file_name(format!("000001.{hash}.json")), text).unwrap();
     assert!(car.fails(&["project", "status"]).contains("newer"));
@@ -119,8 +119,23 @@ fn two_processes() {
     assert!(car.ok(&["project", "status"]).contains(&format!("{added} log(s)")));
 }
 
+/// What only a person may do is refused through a pipe.
+#[test]
+fn a_pipe_is_no_person() {
+    let car = Car::new("pipe");
+    car.create();
+    let said = car.ok(&["run", "load_target", "--slot", "2", "--peak-load", "186"]);
+    assert!(said.contains("r1 proposed"), "{said}");
+    let before = car.journal().len();
+    for args in [&["approve", "1"][..], &["reject", "1"]] {
+        assert!(car.fails(args).contains("person at a terminal"), "{args:?}");
+    }
+    assert_eq!(car.journal().len(), before);
+}
+
 /// What only a person may do needs a terminal and the exact words.
 #[test]
+#[cfg_attr(windows, ignore = "there is no `script` on Windows to make a terminal with")]
 fn the_terminal() {
     let car = Car::new("terminal");
     car.create();

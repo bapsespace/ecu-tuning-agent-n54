@@ -2,17 +2,47 @@ name: CI
 
 on:
   push:
+    # Branches only: a version tag is tested by release.yml.
+    branches: ["**"]
   pull_request:
 
 permissions:
   contents: read
 
+# A newer push to the same branch (or pull request) stops the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
 
+defaults:
+  run:
+    # On Windows this is Git Bash.
+    shell: bash
+
 jobs:
   test:
-    runs-on: ubuntu-latest
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-15 is Apple silicon; GitHub often has no free machine for macos-latest.
+        include:
+          - os: ubuntu-latest
+            program: n54tune
+            archive: n54tune-linux-x86_64.tar.gz
+          - os: windows-latest
+            program: n54tune.exe
+            archive: n54tune-windows-x86_64.zip
+          - os: macos-15
+            program: n54tune
+            archive: n54tune-macos-arm64.tar.gz
+          - os: macos-26-intel
+            program: n54tune
+            archive: n54tune-macos-x86_64.tar.gz
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -23,5 +53,27 @@ jobs:
           rustup toolchain install stable --profile minimal --component clippy --no-self-update
           rustup default stable
       # Tests that need private bins, XDFs or logs skip themselves here.
-      - run: cargo test --workspace --locked
-      - run: cargo clippy --workspace --all-targets --locked
+      # stand-ins: without it, the tests on Windows that replace curl and the browser are left out.
+      - run: cargo test --workspace --locked --no-fail-fast --features n54tune/stand-ins
+      - name: Fetch the real starting files (only a warning when the network fails)
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/real-files.sh
+      # On every system, also when a test failed: the code differs per system and per feature, so clippy must see each.
+      - name: Clippy
+        if: ${{ !cancelled() }}
+        run: |
+          cargo clippy --workspace --all-targets --locked
+          cargo clippy --workspace --all-targets --locked --features n54tune/stand-ins
+      # The commands of llms-install.md, with a debug build in the place of the published one.
+      - name: Try the install guide
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        env:
+          PROGRAM: ${{ matrix.program }}
+          ARCHIVE: ${{ matrix.archive }}
+        run: |
+          cargo build --locked -p n54tune
+          id=$(cargo pkgid --locked -p n54tune) # ends in #n54tune@1.2.3 or #1.2.3
+          bash .github/scripts/pack.sh "target/debug/$PROGRAM" "dist/$ARCHIVE"
+          bash .github/scripts/checksums.sh dist "$ARCHIVE"
+          bash .github/scripts/install-guide.sh dist "${id##*[#@]}"

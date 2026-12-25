@@ -12,32 +12,23 @@ You need: the bin that is in the car now, an XDF that fits it, MHD logs (CSV), a
 boost sensor. More: [Starting from a log](REFERENCE.md#starting-from-a-log).
 
 ## Install
+It runs on Windows, macOS and Linux. Paste this to Claude Code, and it does the rest with you:
 ```
-git clone https://github.com/bapsespace/ecu-tuning-agent-n54
-cd ecu-tuning-agent-n54
-cargo build --release
+Read https://raw.githubusercontent.com/bapsespace/ecu-tuning-agent-n54/main/llms-install.md and install it for me, step by step.
 ```
-The program is then `target/release/n54tune`. One file, nothing else to install. You need a current stable Rust to build it ([rustup.rs](https://rustup.rs)).
-For a short name, in the same folder: `ln -s "$PWD/target/release/n54tune" ~/.local/bin/n54tune` (`~/.local/bin` must exist and be on your `PATH`).
+By hand: [Install](REFERENCE.md#install). If your computer warns about the program: [what to do](REFERENCE.md#if-windows-or-macos-warns). To update, paste the same line again.
 
 ## Connect it to Claude
-**Claude Code:** build first, then start `claude` in the top folder of the repo, not in a subfolder. It finds `.mcp.json` and asks whether to use the server; say yes. To have it in every folder:
-`claude mcp add --scope user n54tune -- /full/path/to/ecu-tuning-agent-n54/target/release/n54tune mcp`
+**Claude Code:** the line above does this too. Start a new session and type `/n54tune` to start or continue a round.
 
-Then type `/n54tune` to start or continue a round. That works in the repo folder; to have the command in every folder too, see [the skill](REFERENCE.md#the-skill).
-
-**Claude Desktop:** Settings, Developer, Edit Config, and add:
-```json
-{ "mcpServers": { "n54tune": { "command": "/full/path/to/ecu-tuning-agent-n54/target/release/n54tune", "args": ["mcp"] } } }
-```
-Restart Claude Desktop.
+**Claude Desktop:** Settings, Developer, Edit Config, then restart it. What to write there: [Connect it to Claude](REFERENCE.md#connect-it-to-claude).
 
 ## One full round
 1. **Start.** "Start a project for my car. The XDF is ..., the bin in the car is ..." Both are copied; your files are never changed.
 2. **Your car.** Claude asks about turbos, pumps, injectors, fuel and so on. "Don't know" counts as original.
    **Do fill in the injectors and the fuel:** unknown injectors count as stock and unknown fuel as 95 RON, and the fuel rule still runs. Enter 17T turbos or a built bottom end only if the car has them: 17T allows more wastegate duty (up to 54 points), both together
    a load of up to 195. Every other car gets load 158 and no added duty.
-3. **Logs.** "Add the logs in ~/mhd-logs." Best are two or three drives with normal cruising and at least three full pulls each.
+3. **Logs.** "Add the logs in ~/mhd-logs." On Windows, for example: "in C:\Users\you\mhd-logs." Best are two or three drives with normal cruising and at least three full pulls each.
 4. **Confirm.** Claude opens the viewer in your browser. Check the car, and say which revision was in the car. The logs are grouped by the bin name in them: one answer per group, single logs under *One by one*.
    Choose *Leave out* for logs of a bin that is not in this project, and for logs that name no ECU. Until every log has an answer, nothing new is proposed, approved or exported, except less load and the way back.
    Be exact: a log tied to the wrong revision gives a wrong result. If a log you leave out shows a danger, or logs of different bins would land on one revision, the viewer asks first; what you left out stays visible on later revisions.
@@ -50,9 +41,10 @@ Restart Claude Desktop.
 11. **Drive, log, repeat.** Add the new logs and ask how it went. If it got worse, the first offer is the way back.
 
 ## Without Claude
+In a terminal (on Windows: PowerShell). If `n54tune` is not found, type its full path or add its folder to your `PATH`: [Install](REFERENCE.md#install).
 ```
 n54tune project new "My 335i" --xdf car.xdf --bin current.bin
-n54tune logs add ~/mhd-logs                 n54tune review
+n54tune logs add mhd-logs                   n54tune review
 n54tune run timing                          n54tune run load_target --slot 2 --peak-load 150
 n54tune view                                n54tune project status
 n54tune show t314                           n54tune diff 0 1
@@ -73,7 +65,7 @@ Such an override covers only what you were shown: if a later log finds something
 - Work for other engines, or with ethanol.
 
 ## Good to know
-- **Where it is kept:** `~/.local/share/n54tune` (or `$N54TUNE_HOME`). Copy that folder for a backup. Nothing in it is deleted or rewritten. If a file there was changed from outside, the program says so and stops.
+- **Where it is kept:** `~/.local/share/n54tune` on macOS and Linux, `%USERPROFILE%\.n54tune` on Windows (or the folder in `N54TUNE_HOME`). Copy that folder for a backup. Nothing in it is deleted or rewritten. If a file there was changed from outside, the program says so and stops.
 - **Logs stay where they are.** If a confirmed one is moved or changed, nothing new goes on until you put it back, add the same file from its new place (`n54tune logs add`), or leave it out in the viewer. VINs are removed when a log is read. A bin is copied as it is: if it holds a VIN, so do the stored copy and the exported bin.
 - **What leaves your computer:** the program itself sends nothing about you or the car (starting from a log downloads two files from GitHub). But what its tools answer (table values, log values, file names, your car's parts) goes to the LLM you use, and so to its provider.
 - **The viewer** runs only on your computer and works as long as Claude, or `n54tune view`, runs. The page can only be opened by the program itself.

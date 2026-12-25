@@ -5,22 +5,21 @@ mod common;
 use common::*;
 use serde_json::json;
 
-fn curl(car: &Car, script: &str) {
-    let path = car.dir.join("bin/curl");
-    std::fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
-    set_mode(&path);
-}
-
 fn kept(car: &Car) -> usize {
     let Ok(all) = std::fs::read_dir(car.home().join("base")) else { return 0 };
     all.flat_map(|d| std::fs::read_dir(d.unwrap().path()).unwrap()).count()
 }
 
 #[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
 fn a_wrong_file_is_thrown_away() {
     let car = Car::new("base-wrong");
     // writes something else to where --output points
-    curl(&car, "while [ $# -gt 0 ]; do [ \"$1\" = --output ] && echo other > \"$2\"; shift; done");
+    car.stand_in(
+        "curl",
+        "while [ $# -gt 0 ]; do [ \"$1\" = --output ] && echo other > \"$2\"; shift; done",
+        ":next\nif \"%~1\"==\"\" exit 0\nif \"%~1\"==\"--output\" >\"%~2\" echo other\nshift\ngoto next",
+    );
     let mut c = Client::start(&car);
     let e = c.bad("create_project_from_log", json!({ "name": "Car", "log": car.path("quiet1.csv") }));
     assert!(e.contains("not the file this program knows"), "{e}");
@@ -29,14 +28,15 @@ fn a_wrong_file_is_thrown_away() {
 }
 
 #[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
 fn no_network_and_unknown_ecus_are_said() {
     let car = Car::new("base-none");
-    curl(&car, "echo 'no way out' >&2; exit 6");
+    car.stand_in("curl", "echo 'no way out' >&2; exit 6", ">&2 echo no way out\nexit 6");
     let mut c = Client::start(&car);
     let e = c.bad("create_project_from_log", json!({ "name": "Car", "log": car.path("quiet1.csv") }));
     assert!(e.contains("could not be fetched") && e.contains("no way out"), "{e}");
 
-    curl(&car, "echo called >> \"$(dirname \"$0\")/called\"; exit 1");
+    car.stand_in("curl", "echo called >> \"$(dirname \"$0\")/called\"; exit 1", ">>\"%~dp0called\" echo called\nexit 1");
     let log = std::fs::read_to_string(car.path("quiet1.csv")).unwrap();
     std::fs::write(car.path("other.csv"), log.replace(ECU, "ZZZ9S")).unwrap();
     let e = c.bad("create_project_from_log", json!({ "name": "Car", "log": car.path("other.csv") }));

@@ -332,11 +332,30 @@ impl Car {
         for (name, knock, seed) in [("knock1", -4.0, 0), ("knock2", -4.0, 500), ("quiet1", 0.0, 900), ("quiet2", 0.0, 1400)] {
             fs::write(dir.join(format!("{name}.csv")), log_text(knock, seed)).unwrap();
         }
+        let car = Car { dir };
         // stands in for the browser: notes the address the program would have opened
-        let opener = dir.join("bin/xdg-open");
-        fs::write(&opener, format!("#!/bin/sh\necho \"$1\" >> \"{}\"\n", dir.join("opened").display())).unwrap();
-        set_mode(&opener);
-        Car { dir }
+        car.stand_in("browser", "echo \"$1\" >> \"$(dirname \"$0\")/../opened\"", ">>\"%~dp0..\\opened\" echo %~1");
+        car
+    }
+
+    /// Puts a script in the place of `curl` or the `browser`: found through PATH, on Windows through the feature
+    /// `stand-ins` (without it this has no effect there, and the tests that need it are ignored).
+    pub fn stand_in(&self, name: &str, sh: &str, cmd: &str) {
+        let bin = self.dir.join("bin");
+        if cfg!(windows) {
+            return fs::write(bin.join(format!("{name}.cmd")), format!("@echo off\r\n{}\r\n", cmd.replace('\n', "\r\n"))).unwrap();
+        }
+        let name = match name {
+            "browser" if cfg!(target_os = "macos") => "open",
+            "browser" => "xdg-open",
+            other => other,
+        };
+        fs::write(bin.join(name), format!("#!/bin/sh\n{sh}\n")).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(bin.join(name), fs::Permissions::from_mode(0o755)).unwrap();
+        }
     }
 
     pub fn home(&self) -> PathBuf {
@@ -344,14 +363,15 @@ impl Car {
     }
 
     pub fn path(&self, name: &str) -> String {
-        self.dir.join(name).to_string_lossy().into_owned()
+        // with the system's own separators, as the program writes them
+        name.split('/').fold(self.dir.clone(), |p, part| p.join(part)).to_string_lossy().into_owned()
     }
 
     pub fn bin(&self) -> String {
         self.path(&format!("{ECU}_{VIN}_base.bin"))
     }
 
-    /// The program with this car's store. No real browser can start: `xdg-open` is the stand-in.
+    /// The program with this car's store. No real browser can start: a stand-in is there.
     pub fn program(&self) -> Command {
         let mut c = Command::new(env!("CARGO_BIN_EXE_n54tune"));
         self.env(&mut c);
@@ -359,8 +379,17 @@ impl Car {
     }
 
     fn env(&self, c: &mut Command) {
-        let path = format!("{}:{}", self.dir.join("bin").display(), std::env::var("PATH").unwrap());
-        c.env("N54TUNE_HOME", self.home()).env("PATH", path).env_remove("N54TUNE_NO_BROWSER");
+        let bin = self.dir.join("bin");
+        let old = std::env::var_os("PATH").unwrap();
+        let path = std::iter::once(bin.clone()).chain(std::env::split_paths(&old));
+        c.env("N54TUNE_HOME", self.home()).env("PATH", std::env::join_paths(path).unwrap()).env_remove("N54TUNE_NO_BROWSER");
+        if cfg!(windows) {
+            c.env("N54TUNE_TEST_STAND_INS", bin);
+            if !cfg!(feature = "stand-ins") {
+                // nothing stands in for the browser: open none at all
+                c.env("N54TUNE_NO_BROWSER", "1");
+            }
+        }
     }
 
     pub fn run(&self, args: &[&str]) -> Output {
@@ -381,14 +410,16 @@ impl Car {
 
     /// Runs it on a made-up terminal with this typed. `None` when `script` is not installed.
     pub fn at_terminal(&self, args: &[&str], typed: &str) -> Option<String> {
-        let line = std::iter::once(env!("CARGO_BIN_EXE_n54tune"))
-            .chain(args.iter().copied())
-            .map(|a| format!("'{a}'"))
-            .collect::<Vec<_>>()
-            .join(" ");
+        let all = std::iter::once(env!("CARGO_BIN_EXE_n54tune")).chain(args.iter().copied());
         let mut c = Command::new("script");
         self.env(&mut c);
-        let mut child = match c.args(["-qec", &line, "/dev/null"]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn() {
+        if cfg!(target_os = "macos") {
+            c.args(["-q", "/dev/null"]).args(all);
+        } else {
+            let line = all.map(|a| format!("'{a}'")).collect::<Vec<_>>().join(" ");
+            c.args(["-qec", &line, "/dev/null"]);
+        }
+        let mut child = match c.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn() {
             Ok(c) => c,
             Err(_) => {
                 eprintln!("skipped: `script` is not installed");
@@ -428,12 +459,6 @@ impl Drop for Car {
             let _ = fs::remove_dir_all(&self.dir);
         }
     }
-}
-
-#[cfg(unix)]
-pub fn set_mode(path: &Path) {
-    use std::os::unix::fs::PermissionsExt;
-    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 
 pub fn wait<T>(what: &str, mut f: impl FnMut() -> Option<T>) -> T {

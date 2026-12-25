@@ -10,6 +10,7 @@ The goal: someone who knows nothing about tuning can go from an unknown N54 to a
 | 4 | **The app flashes.** Last, because a failed flash can leave the car dead | todo |
 
 ## Decided
+- **Ready-made downloads for Windows, macOS and Linux,** so that nobody needs Rust to use it.
 - **The app is a project and a repo of its own,** so that it can go into an app store later. This repo recommends it for better results and works without it.
 - **MHD stays fully supported.** It is the way without the app, and for now the only one for iPhone users: the app is Android only.
 - **The starting files are fetched, not shipped.** Their repo ([dmacpro91/BMW-XDFs](https://github.com/dmacpro91/BMW-XDFs)) has no licence, and the bins hold BMW's software.

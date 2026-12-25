@@ -7,6 +7,9 @@ Read `docs/DESIGN.md` first (what it is, the safety rules, the parts), then `doc
 The tuning rules and where each number comes from: `docs/RULES.md`. For the LLM that uses the server: `docs/LLM_GUIDE.md`,
 the skill `.claude/skills/n54tune` and `llms-install.md`. The README stays short: details go into `docs/REFERENCE.md`.
 
+It runs on Windows, macOS and Linux. The install commands are in `llms-install.md` only; the names of the downloads and the places of the program,
+skill and projects are also in `README.md`, `docs/REFERENCE.md` and `docs/USER_GUIDE.md`: change them together.
+
 - Before a change is done: `cargo test --workspace --locked` and `cargo clippy --workspace --all-targets --locked`, both clean.
 - Bins, XDFs, logs and anything with a VIN never go into git. Checks against real files read them through environment variables
   (`docs/DESIGN.md`, "Checking against real files"), never write there, and skip, saying so, when they are absent.

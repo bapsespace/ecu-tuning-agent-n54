@@ -32,6 +32,7 @@ fn tools_are_few_and_none_decides() {
 }
 
 #[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
 fn whole_session() {
     let car = Car::new("session");
     let mut c = Client::start(&car);
@@ -152,7 +153,12 @@ fn broken_and_hostile_input() {
         c.bad("show_table", json!({ "project": "evil", "table": table }));
     }
     assert!(c.bad("add_logs", json!({ "project": "evil", "paths": ["relative.csv"] })).contains("full path"));
-    c.good("add_logs", json!({ "project": "evil", "paths": [car.path("car.xdf"), "/nowhere/x.csv", "/dev/zero"] }));
+    let (nowhere, device) = if cfg!(windows) { (r"C:\nowhere\x.csv", r"C:\NUL") } else { ("/nowhere/x.csv", "/dev/zero") };
+    // these name a device or another computer: refused before anything is opened
+    for path in [r"\\.\NUL", r"\\server\share\x.csv"] {
+        assert!(c.bad("add_logs", json!({ "project": "evil", "paths": [path] })).contains("full path"));
+    }
+    c.good("add_logs", json!({ "project": "evil", "paths": [car.path("car.xdf"), nowhere, device] }));
     for (rows, cols) in [("9-3", "0"), ("0-99", "0"), ("-1", "0"), ("a", "b")] {
         c.bad("show_table", json!({ "project": "evil", "table": "Timing (Main)", "rows": rows, "cols": cols }));
     }
@@ -169,10 +175,11 @@ fn broken_and_hostile_input() {
 
 /// Without a browser the server says so and gives no address.
 #[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
 fn no_browser_no_address() {
     let car = Car::new("nobrowser");
     car.create();
-    std::fs::write(car.dir.join("bin/xdg-open"), "#!/bin/sh\nexit 3\n").unwrap();
+    car.stand_in("browser", "exit 3", "exit 3");
     let mut c = Client::start(&car);
     let (text, data) = c.good("open_viewer", json!({}));
     assert_eq!(data["opened"], false);

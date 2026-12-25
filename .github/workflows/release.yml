@@ -1,0 +1,181 @@
+name: Release
+
+# Pushing a tag v* builds and publishes a release. Started by hand it is a trial: the same files,
+# as artifacts of the run, and nothing is published.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    # On Windows this is Git Bash.
+    shell: bash
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Read the version and compare it with the tag
+        id: version
+        run: |
+          id=$(cargo pkgid --locked -p n54tune) # ends in #n54tune@1.2.3 or #1.2.3
+          version=${id##*[#@]}
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml says version $version (tag v$version)."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: build (${{ matrix.archive }})
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every program is built, tested and started on its own kind of computer.
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            program: n54tune
+            archive: n54tune-linux-x86_64.tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            program: n54tune.exe
+            archive: n54tune-windows-x86_64.zip
+          - os: macos-15
+            target: aarch64-apple-darwin
+            program: n54tune
+            archive: n54tune-macos-arm64.tar.gz
+          - os: macos-26-intel
+            target: x86_64-apple-darwin
+            program: n54tune
+            archive: n54tune-macos-x86_64.tar.gz
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      TARGET: ${{ matrix.target }}
+      PROGRAM: ${{ matrix.program }}
+      ARCHIVE: ${{ matrix.archive }}
+      VERSION: ${{ needs.version.outputs.version }}
+      # The Windows program brings the C runtime with it. The other targets ignore this.
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install stable Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustup target add "$TARGET"
+      # With --target, because the tests must see the same maths library as the released program.
+      # stand-ins is for the tests only: the program below is built without it.
+      - run: cargo test --workspace --locked --no-fail-fast --features n54tune/stand-ins --target "$TARGET"
+      - run: cargo build --release --locked -p n54tune --target "$TARGET"
+      - name: Pack
+        run: bash .github/scripts/pack.sh "target/$TARGET/release/$PROGRAM" "dist/$ARCHIVE"
+      - name: Start the packed program once
+        timeout-minutes: 5
+        run: bash .github/scripts/smoke.sh "dist/$ARCHIVE" "$VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: build-${{ matrix.archive }}
+          path: dist/${{ matrix.archive }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  collect:
+    name: checksums
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: build-*
+          path: dist
+          merge-multiple: true
+      - name: Write SHA256SUMS.txt
+        run: |
+          bash .github/scripts/checksums.sh dist n54tune-linux-x86_64.tar.gz n54tune-windows-x86_64.zip \
+            n54tune-macos-arm64.tar.gz n54tune-macos-x86_64.tar.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  # The steps of llms-install.md, with exactly the files that will be published.
+  install:
+    name: install guide (${{ matrix.os }})
+    needs: [version, collect]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-files
+          path: dist
+      - run: bash .github/scripts/install-guide.sh dist "$VERSION"
+
+  publish:
+    needs: install
+    # Only for a pushed tag: a trial by hand never gets here, even when it is started on a tag.
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-files
+          path: dist
+      - name: Create the release
+        run: |
+          (cd dist && sha256sum --check --strict SHA256SUMS.txt)
+          {
+            cat .github/release-notes.md
+            echo "The source of these files is the tag [\`$GITHUB_REF_NAME\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_REF_NAME)."
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "ECU Tuning Agent N54 $GITHUB_REF_NAME" --notes-file notes.md \
+            dist/n54tune-linux-x86_64.tar.gz dist/n54tune-windows-x86_64.zip \
+            dist/n54tune-macos-arm64.tar.gz dist/n54tune-macos-x86_64.tar.gz dist/SHA256SUMS.txt

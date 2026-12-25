@@ -56,38 +56,109 @@ click in your browser, could do what you can do. Read what it asks to run, and s
 
 The parts and the safety rules are described in [docs/DESIGN.md](DESIGN.md). Every number in the rules and its source is in [docs/RULES.md](RULES.md).
 
-## Build
+## Install
 
-You need a current stable [Rust](https://rustup.rs). It is made for Linux.
+It runs on Windows, macOS and Linux. **The easy way:** let Claude Code do it, with the line in the [README](../README.md#get-started).
+
+**By hand:** open a terminal (on Windows: PowerShell, from the Start menu) and paste the block for [Windows](../llms-install.md#windows), [macOS](../llms-install.md#macos) or [Linux](../llms-install.md#linux). It downloads the program, checks that the file is the published one, and puts everything in its place. Then [connect it](#connect-it-to-claude).
+
+If you download with your browser instead:
+
+1. Take the file for your computer, and [SHA256SUMS.txt](https://github.com/bapsespace/ecu-tuning-agent-n54/releases/latest/download/SHA256SUMS.txt):
+
+   | Your computer | File |
+   |---|---|
+   | Windows | [n54tune-windows-x86_64.zip](https://github.com/bapsespace/ecu-tuning-agent-n54/releases/latest/download/n54tune-windows-x86_64.zip) |
+   | Mac with Apple silicon (M1 or newer) | [n54tune-macos-arm64.tar.gz](https://github.com/bapsespace/ecu-tuning-agent-n54/releases/latest/download/n54tune-macos-arm64.tar.gz) |
+   | Mac with an Intel processor | [n54tune-macos-x86_64.tar.gz](https://github.com/bapsespace/ecu-tuning-agent-n54/releases/latest/download/n54tune-macos-x86_64.tar.gz) |
+   | Linux (x86_64) | [n54tune-linux-x86_64.tar.gz](https://github.com/bapsespace/ecu-tuning-agent-n54/releases/latest/download/n54tune-linux-x86_64.tar.gz) |
+
+2. In a terminal, in the folder with the download, work out its checksum. It must be the same as in the line for your file in `SHA256SUMS.txt` (big or small letters don't matter). If it differs, delete the file.
+   - Windows: `Get-FileHash n54tune-windows-x86_64.zip`
+   - macOS: `shasum -a 256 n54tune-macos-arm64.tar.gz` (or the Intel file)
+   - Linux: `sha256sum n54tune-linux-x86_64.tar.gz`
+3. Unpack it and copy two files to these places. Make the folders if they are missing.
+
+   | | Windows | macOS and Linux |
+   |---|---|---|
+   | The program | `%USERPROFILE%\.local\bin\n54tune.exe` | `~/.local/bin/n54tune` |
+   | The skill (`skills/n54tune/SKILL.md`) | `%USERPROFILE%\.claude\skills\n54tune\SKILL.md` | `~/.claude/skills/n54tune/SKILL.md` |
+
+**To update,** do the same again: replace the program and the skill, then restart Claude. Your projects stay.
+
+**To use it in a terminal,** type its full path, as in the table (in PowerShell: `& "$env:USERPROFILE\.local\bin\n54tune.exe" help`). For the short name `n54tune`, add its folder to your `PATH`. On Windows: search the Start menu for "environment variables", open the ones for your account, and add `%USERPROFILE%\.local\bin` to `Path`. Many Linux systems have `~/.local/bin` there already.
+
+## If Windows or macOS warns
+
+The programs for Windows and macOS are not signed. So the system may warn, mostly about files you downloaded with a browser. Whether you trust this file is your decision. First check that the file came from this repo and that its checksum is right. Then allow this one file. **Leave SmartScreen, Gatekeeper and your antivirus switched on.**
+
+**Windows,** "Windows protected your PC": click *More info*, then *Run anyway*.
+
+If *Smart App Control* blocks it (Windows 11), there is no way to allow a single program. Leave it switched on, and use `n54tune` on another computer.
+
+**macOS,** a message that Apple could not check the program, or that the developer is unknown:
+
+1. Close the message. Don't move the file to the Bin.
+2. Open *System Settings*, *Privacy & Security*, and scroll down to *Security*.
+3. Click *Open Anyway* beside `n54tune`. The button is there for about an hour after you tried to open it.
+4. Enter your login password, and start the program again.
+
+On a computer from work or school, these buttons may be missing. Then ask the people who look after it.
+
+## Build it yourself
+
+You need [git](https://git-scm.com), a current stable [Rust](https://rustup.rs) and your system's build tools:
+
+- **Windows:** the Visual C++ build tools and a Windows SDK. The Rust installer offers to install them if they are missing. In the Visual Studio installer they are called "Desktop development with C++".
+- **macOS:** the Xcode command line tools: `xcode-select --install`.
+- **Linux:** a C compiler and linker, for example the package `build-essential` on Debian, Ubuntu and Mint.
+
+Then the same three lines everywhere:
 
 ```
 git clone https://github.com/bapsespace/ecu-tuning-agent-n54
 cd ecu-tuning-agent-n54
-cargo build --release
+cargo build --release --locked
 ```
 
-The program is then `target/release/n54tune`.
+The program is then `target/release/n54tune` (Windows: `target\release\n54tune.exe`). Copy it and `.claude/skills/n54tune/SKILL.md` to the places in the table [above](#install), or use it from the repo folder:
+
+- **macOS and Linux:** start `claude` in the top folder of the repo. It reads `.mcp.json` and asks whether to use the server. From a subfolder the server does not start.
+- **Windows:** `.mcp.json` names the program without `.exe`. Give Claude Code the full name instead, once, in PowerShell in the top folder of the repo. In this folder it then comes before the entry in `.mcp.json`:
+  ```powershell
+  claude mcp add --scope local n54tune '--' "$PWD\target\release\n54tune.exe" mcp
+  ```
+
+On Windows, close Claude and the viewer before you build again: a running program can't be replaced.
 
 ## Connect it to Claude
 
-**Claude Code.** Build first, then start `claude` in the top folder of the repo (from a subfolder the server does not start). It reads `.mcp.json` and asks whether to use the server. To have it in every folder:
+**Claude Code,** for every folder. On macOS and Linux:
 
-```
-claude mcp add --scope user n54tune -- /full/path/to/ecu-tuning-agent-n54/target/release/n54tune mcp
+```bash
+claude mcp add --scope user n54tune -- "$HOME/.local/bin/n54tune" mcp
 ```
 
-**Claude Desktop.** Settings, Developer, Edit Config, add this and restart:
+On Windows, in PowerShell:
+
+```powershell
+claude mcp add --scope user n54tune '--' "$env:USERPROFILE\.local\bin\n54tune.exe" mcp
+```
+
+**Claude Desktop.** Settings, Developer, Edit Config, add this with the real full path, and restart:
 
 ```json
 {
   "mcpServers": {
     "n54tune": {
-      "command": "/full/path/to/ecu-tuning-agent-n54/target/release/n54tune",
+      "command": "/home/NAME/.local/bin/n54tune",
       "args": ["mcp"]
     }
   }
 }
 ```
+
+On a Mac the path starts with `/Users/NAME/`. On Windows it is `"C:\\Users\\NAME\\.local\\bin\\n54tune.exe"`, with every backslash written twice.
 
 Other MCP clients that start a server over stdio work the same way with `n54tune mcp`.
 
@@ -95,7 +166,7 @@ Other MCP clients that start a server over stdio work the same way with `n54tune
 
 In Claude Code type `/n54tune`, or just say:
 
-1. "Start a project for my 335i. The XDF is `/path/car.xdf`, the bin in the car is `/path/current.bin`."
+1. "Start a project for my 335i. The XDF is `/path/car.xdf`, the bin in the car is `/path/current.bin`." On Windows a path looks like `C:\Users\you\car.xdf`.
 2. Answer the questions about turbos, pumps, injectors, fuel and so on. "Don't know" counts as stock, so do find out the injectors and the fuel.
 3. "Add the logs in `/path/logs`." Best are two or three drives, each with normal cruising and at least three full pulls.
 4. The viewer opens. Confirm the car, and which revision each group of logs ran on. Be exact: a log tied to the wrong revision gives a wrong result.
@@ -116,12 +187,9 @@ For a person without a bin and XDF. `create_project_from_log` (or `n54tune proje
 
 ## The skill
 
-`/n54tune` in Claude Code starts or continues a round: it finds the project, does the steps that are Claude's and stops at yours. It is in `.claude/skills/n54tune`, so it is there when `claude` runs in the repo.
-For every folder, link it once, from the top folder of the repo (and add the server with `--scope user`, as above):
+`/n54tune` in Claude Code starts or continues a round: it finds the project, does the steps that are Claude's and stops at yours. [Installing](#install) puts a copy at `~/.claude/skills/n54tune/SKILL.md` (Windows: `%USERPROFILE%\.claude\skills\n54tune\SKILL.md`), so it is there in every folder. Replace it when you update the program.
 
-```
-mkdir -p ~/.claude/skills && ln -s "$PWD/.claude/skills/n54tune" ~/.claude/skills/n54tune
-```
+It is also in the repo, in `.claude/skills/n54tune`, so it is there when `claude` runs in the repo folder.
 
 ## The MCP tools
 
@@ -149,7 +217,7 @@ None of them approves, rejects, exports, confirms or changes a limit. The guide 
 
 ## Command line
 
-`n54tune help` lists all commands, `n54tune <command> --help` the options. The car profile and the logs' revisions are confirmed in the viewer.
+`n54tune help` lists all commands, `n54tune <command> --help` the options. If the short name is not found, see [Install](#install). The car profile and the logs' revisions are confirmed in the viewer.
 
 | Command | |
 |---|---|
@@ -170,7 +238,12 @@ With several projects add `-p <name>` (`view` and `project status` take the name
 
 ## Where your data is
 
-Projects are in `~/.local/share/n54tune`, or in `$N54TUNE_HOME` if that is set. The XDF and bins are copied there. Logs stay where they are.
+| | Projects are in |
+|---|---|
+| Windows | `%USERPROFILE%\.n54tune` |
+| macOS and Linux | `~/.local/share/n54tune` |
+
+If the environment variable `N54TUNE_HOME` is set, they are in that folder instead. The XDF and bins are copied there. Logs stay where they are.
 
 The viewer runs on your computer only, and the program itself sends nothing about you or the car anywhere. Its only use of the network: starting from a log downloads two files from GitHub, with `curl`. But what the tools answer (table values, log values, file names, your car's parts) goes to the LLM you use, and so to its provider.
 

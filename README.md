@@ -60,16 +60,18 @@ Before, after and difference, with the evidence behind each cell:
 Read https://raw.githubusercontent.com/bapsespace/ecu-tuning-agent-n54/main/llms-install.md and install it for me, step by step.
 ```
 
-**Or do it yourself,** with stable [Rust](https://rustup.rs), on Linux:
+**Or download it yourself:**
 
-```
-git clone https://github.com/bapsespace/ecu-tuning-agent-n54
-cd ecu-tuning-agent-n54
-cargo build --release
-claude
-```
+| Your computer | Download |
+|---|---|
+| **Windows** | [n54tune-windows-x86_64.zip](https://github.com/bapsespace/ecu-tuning-agent-n54/releases/latest/download/n54tune-windows-x86_64.zip) |
+| **Mac** with Apple silicon (M1 or newer) | [n54tune-macos-arm64.tar.gz](https://github.com/bapsespace/ecu-tuning-agent-n54/releases/latest/download/n54tune-macos-arm64.tar.gz) |
+| **Mac** with an Intel processor | [n54tune-macos-x86_64.tar.gz](https://github.com/bapsespace/ecu-tuning-agent-n54/releases/latest/download/n54tune-macos-x86_64.tar.gz) |
+| **Linux** | [n54tune-linux-x86_64.tar.gz](https://github.com/bapsespace/ecu-tuning-agent-n54/releases/latest/download/n54tune-linux-x86_64.tar.gz) |
 
-Allow the server when Claude Code asks, then type **`/n54tune`**. Have ready: the bin that is in the car now, an XDF that fits it, and MHD logs. **No bin or XDF?** One MHD log is enough to start: the program finds your ECU version and downloads the matching files. That way is only for cars with the original turbos, injectors and boost sensor. Never let an LLM run `n54tune approve`, `export` or `--override-limits`.
+Where to put it, how to connect it and what to do if your system warns: [Install](docs/REFERENCE.md#install). Or [build it yourself](docs/REFERENCE.md#build-it-yourself).
+
+Then start Claude Code and type **`/n54tune`**. Have ready: the bin that is in the car now, an XDF that fits it, and MHD logs. **No bin or XDF?** One MHD log is enough to start: the program finds your ECU version and downloads the matching files. That way is only for cars with the original turbos, injectors and boost sensor. Never let an LLM run `n54tune approve`, `export` or `--override-limits`.
 
 ## Read more
 

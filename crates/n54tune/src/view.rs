@@ -7,7 +7,7 @@
 //! that reads this process or drives the person's browser.
 
 use std::collections::HashMap;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -27,6 +27,7 @@ use crate::error::{Error, Result};
 use crate::logs::{cant_count, left_out, undecided};
 use crate::service::{next_step, revision_json, Loaded, Person, Service, Told};
 use crate::store::{random, Project};
+use crate::system;
 
 const CSP: &str = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; \
                    base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
@@ -88,7 +89,8 @@ impl Viewer {
         format!("127.0.0.1:{}", self.port)
     }
 
-    /// An address that works once, for two minutes. Only for the person's own terminal or browser.
+    /// An address that works once, for two minutes. Only for the person's own terminal or browser. The page is not in it
+    /// (the answer to it leads there), so no `#` or `?` has to survive a system's way of opening it.
     pub(crate) fn start_address(&self, page: &str) -> Result<String> {
         let code = token()?;
         let mut codes = self.codes.lock().unwrap_or_else(PoisonError::into_inner);
@@ -103,15 +105,7 @@ impl Viewer {
             return Ok(Opened::NotWanted);
         }
         let address = self.start_address(page)?;
-        let (program, args): (&str, &[&str]) = if cfg!(target_os = "macos") {
-            ("open", &[])
-        } else if cfg!(windows) {
-            ("rundll32", &["url.dll,FileProtocolHandler"])
-        } else {
-            ("xdg-open", &[])
-        };
-        let child = Command::new(program)
-            .args(args)
+        let child = system::browser()
             .arg(address)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -443,3 +437,25 @@ const CHART_CHANNELS: [&str; 24] = [
     "stft_b1", "stft_b2", "lambda_b1", "lambda_b2", "accel_ped_pos", "throttle", "torque_actual", "iat", "gear",
     "cyl1_timing_cor", "cyl2_timing_cor", "cyl3_timing_cor", "cyl4_timing_cor", "cyl5_timing_cor", "cyl6_timing_cor",
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::Store;
+
+    /// Each system hands the address on in its own way; it must hold nothing that any of them could cut or change.
+    #[test]
+    fn the_address_is_plain() {
+        let service = Arc::new(Service::new(Store::at("nowhere".into())));
+        let run = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
+        run.block_on(async {
+            let v = Viewer::start(service).await.unwrap();
+            let address = v.start_address("#/p/car/r/1").unwrap();
+            let rest = address.strip_prefix("http://127.0.0.1:").unwrap();
+            assert!(rest.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'/'));
+            let code = address.rsplit('/').next().unwrap();
+            assert_eq!(v.take_code(code).as_deref(), Some("#/p/car/r/1"));
+            assert_eq!(v.take_code(code), None, "once only");
+        });
+    }
+}

@@ -5,6 +5,10 @@ edition.workspace = true
 publish.workspace = true
 license.workspace = true
 
+[features]
+# Tests only: lets the tests on Windows put scripts in place of curl and the browser. A release build refuses it.
+stand-ins = []
+
 [dependencies]
 serde.workspace = true
 serde_json = { workspace = true, features = ["float_roundtrip"] }

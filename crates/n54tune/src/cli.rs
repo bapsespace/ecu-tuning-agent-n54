@@ -13,6 +13,7 @@ use crate::logs::left_out;
 use crate::mcp;
 use crate::service::{grouped, next_step, Broken, Person, Proposed, Service};
 use crate::store::{Actor, Override, Project, Store};
+use crate::system::{self, HERE};
 use crate::view::{Opened, Viewer};
 
 /// Tunes a BMW N54 (MSD80/81) from its bin, XDF and MHD logs. It does not fix checksums and does not flash.
@@ -191,7 +192,7 @@ fn say(text: &str) {
 }
 
 fn red(text: &str) -> String {
-    if std::io::stdout().is_terminal() {
+    if std::io::stdout().is_terminal() && system::shows_colours(HERE, system::env) {
         format!("\x1b[1;31m{text}\x1b[0m")
     } else {
         text.into()
@@ -216,7 +217,8 @@ fn confirm(what: &str, words: &str) -> Result<Person> {
 
 /// A terminal path as the user means it: relative to where they are.
 fn here(path: &str) -> Result<String> {
-    if path.starts_with("~/") {
+    let path = system::unquoted(HERE, path);
+    if system::below_home(HERE, path).is_some() {
         return Ok(path.into());
     }
     let full = std::path::absolute(path).map_err(|e| Error::Io("can't use this path".into(), e))?;

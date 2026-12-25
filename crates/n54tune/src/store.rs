@@ -19,6 +19,7 @@ use tune_logs::scrub;
 use tune_rules::{CarProfile, Wish};
 
 use crate::error::{refuse, Error, Result};
+use crate::system::{self, Os, HERE};
 
 /// Version of the journal format; a newer one is refused.
 pub const FORMAT: u32 = 1;
@@ -573,6 +574,10 @@ pub fn sha256(data: &[u8]) -> String {
 /// Reads a file whole, refusing one larger than `max`.
 pub fn read_capped(path: &Path, max: u64) -> Result<Vec<u8>> {
     let io = |e| Error::Io(format!("can't read {}", scrub(&path.display().to_string())), e);
+    if HERE == Os::Windows && path.is_dir() {
+        // opening it would only say "access denied"
+        return refuse(format!("{} is not a file", scrub(&path.display().to_string())));
+    }
     let file = File::open(path).map_err(io)?;
     if !file.metadata().map_err(io)?.is_file() {
         return refuse(format!("{} is not a file", scrub(&path.display().to_string())));
@@ -652,7 +657,7 @@ fn clock(ahead: u64) -> String {
     format!("{y:04}-{m:02}-{d:02} {:02}:{:02}:{:02}", rest / 3600, rest / 60 % 60, rest % 60)
 }
 
-fn slug(name: &str) -> String {
+fn slug(name: &str, os: Os) -> String {
     let mut s = String::new();
     for c in name.chars() {
         if c.is_ascii_alphanumeric() {
@@ -665,7 +670,12 @@ fn slug(name: &str) -> String {
         }
     }
     let s = s.trim_matches('-');
-    if s.is_empty() { "project".into() } else { s.into() }
+    match s {
+        "" => "project".into(),
+        // no folder on Windows can be called `con` or `nul`
+        s if os == Os::Windows && system::is_device(s) => format!("{s}-project"),
+        s => s.into(),
+    }
 }
 
 fn is_id(name: &str) -> bool {
@@ -673,7 +683,7 @@ fn is_id(name: &str) -> bool {
 }
 
 fn sync_dir(dir: &Path) {
-    // Makes the new name durable; some file systems can't, and the entry is complete either way.
+    // Makes the new name durable; Windows and some file systems can't, and the entry is complete either way.
     if let Ok(d) = File::open(dir) {
         let _ = d.sync_all();
     }
@@ -687,10 +697,11 @@ fn write_atomic(dir: &Path, name: &str, data: &[u8]) -> Result<()> {
     let tmp = dir.join(format!("{name}.{}.tmp", std::process::id()));
     let mut f = OpenOptions::new().write(true).create(true).truncate(true).open(&tmp).map_err(io)?;
     f.write_all(data).and_then(|()| f.sync_all()).map_err(io)?;
+    drop(f);
     if fs::symlink_metadata(&path).is_ok() {
         return Err(Error::Damaged(format!("{} exists already; nothing was overwritten", path.display())));
     }
-    fs::rename(&tmp, &path).map_err(io)?;
+    system::rename(&tmp, &path).map_err(io)?;
     sync_dir(dir);
     Ok(())
 }
@@ -701,16 +712,9 @@ pub struct Store {
 }
 
 impl Store {
-    /// `$N54TUNE_HOME`, else `~/.local/share/n54tune`.
+    /// `$N54TUNE_HOME`, else `~/.local/share/n54tune`; on Windows `%USERPROFILE%\.n54tune`.
     pub fn open_default() -> Result<Store> {
-        let root = match std::env::var_os("N54TUNE_HOME").filter(|v| !v.is_empty()) {
-            Some(v) => PathBuf::from(v),
-            None => match std::env::var_os("HOME").filter(|v| !v.is_empty()) {
-                Some(h) => PathBuf::from(h).join(".local/share/n54tune"),
-                None => return refuse("neither N54TUNE_HOME nor HOME is set, so there is no place for the projects"),
-            },
-        };
-        Ok(Store::at(root))
+        system::store_folder(HERE, system::env).map(Store::at).map_err(Error::Refused)
     }
 
     /// A store in this folder (made when the first project is).
@@ -912,14 +916,14 @@ impl Store {
             event,
         };
         put_entry(&tmp.join("journal"), &entry)?;
-        let stem = slug(&name);
+        let stem = slug(&name, HERE);
         for n in 1..1000 {
             let id = if n == 1 { stem.clone() } else { format!("{stem}-{n}") };
             let target = projects.join(&id);
             if fs::symlink_metadata(&target).is_ok() {
                 continue;
             }
-            match fs::rename(&tmp, &target) {
+            match system::rename(&tmp, &target) {
                 Ok(()) => {
                     sync_dir(&projects);
                     return self.load(&id);
@@ -1004,4 +1008,17 @@ fn write_entry(dir: &Path, p: &mut Project, time: &str, event: Event) -> Result<
     };
     p.last_hash = put_entry(dir, &entry)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_project_folder_has_a_name_windows_takes() {
+        for (name, id) in [("Con", "con-project"), ("nul", "nul-project"), ("My Car", "my-car"), ("..", "project"), ("Console", "console")] {
+            assert_eq!(slug(name, Os::Windows), id);
+        }
+        assert_eq!(slug("Con", Os::Linux), "con");
+    }
 }

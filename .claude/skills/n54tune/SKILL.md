@@ -14,6 +14,7 @@ What the person wants, if they said it: $ARGUMENTS
    (in the repo, or https://github.com/bapsespace/ecu-tuning-agent-n54/blob/main/llms-install.md), and stop.
 2. **Find the place in the round.** No project: ask whether they have the XDF and the bin that is in the car now. Yes: `create_project`. No, or they don't know what that is: ask for one MHD log and `create_project_from_log`, which fetches both. One: `project_status`. Several: ask which.
 3. **Do the next step that `project_status` names,** if it is yours, and ask for its status again. Go on until the next step is the person's. The order of the tools is in the server's own instructions.
+   - File paths go to the tools in full, as the person's system writes them: `/home/ana/car.xdf`, `C:\Users\ana\car.xdf`.
    - Asking about the car: always get the injectors and the fuel. Unknown counts as stock injectors and 95 RON, and the fuel rule still runs.
    - After `review_logs`: every `stop` finding comes first in what you say. It means no full throttle until it is understood.
    - "No change" and a refusal are results. Say why, and leave it there.

@@ -59,6 +59,7 @@ fn ready(test: &str) -> (Car, View, Browser) {
 }
 
 #[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
 fn a_log_out_of_sight_is_not_out_of_the_way() {
     let (car, _v, b) = ready("unseen");
     car.ok(&MORE);
@@ -99,6 +100,7 @@ fn a_log_out_of_sight_is_not_out_of_the_way() {
 }
 
 #[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
 fn export_needs_every_log_too() {
     let (car, _v, b) = ready("export");
     car.ok(&MORE);
@@ -115,6 +117,7 @@ fn export_needs_every_log_too() {
 }
 
 #[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
 fn the_way_down_stays_open() {
     let (car, _v, b) = ready("down");
     car.ok(&MORE);
@@ -138,6 +141,7 @@ fn the_way_down_stays_open() {
 }
 
 #[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
 fn leaving_a_log_out_is_said_first_and_shown_later() {
     let (car, _v, b) = ready("leave");
     collapse(&car, "bad.csv");
@@ -167,6 +171,7 @@ fn leaving_a_log_out_is_said_first_and_shown_later() {
 }
 
 #[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
 fn logs_of_other_bins_are_grouped_and_not_mixed_silently() {
     let (car, _v, b) = ready("groups");
     let q = fs::read_to_string(car.path("quiet2.csv")).unwrap();
@@ -192,6 +197,7 @@ fn logs_of_other_bins_are_grouped_and_not_mixed_silently() {
 }
 
 #[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
 fn the_name_in_the_log_is_a_hint() {
     let (car, _v, b) = ready("hint");
     car.ok(&MORE);
@@ -207,6 +213,7 @@ fn the_name_in_the_log_is_a_hint() {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "there is no `script` on Windows to make a terminal with")]
 fn an_override_covers_only_what_was_seen() {
     let (car, _v, b) = ready("override");
     car.ok(&MORE);
@@ -232,6 +239,7 @@ fn an_override_covers_only_what_was_seen() {
 }
 
 #[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
 fn driven_after_all() {
     let car = Car::new("driven");
     car.create();
@@ -251,6 +259,7 @@ fn driven_after_all() {
 }
 
 #[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
 fn dates_are_real() {
     let car = Car::new("dates");
     car.create();
@@ -270,6 +279,7 @@ fn dates_are_real() {
 }
 
 #[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
 fn a_log_without_an_ecu_id() {
     let (car, _v, b) = ready("noecu");
     let q = fs::read_to_string(car.path("quiet2.csv")).unwrap();
@@ -300,6 +310,7 @@ fn one_name_for_two_projects() {
 
 /// The viewer's doors, as an attacker finds them.
 #[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
 fn the_doors_live() {
     let (car, v, b) = ready("live");
     car.ok(&MORE);
@@ -386,6 +397,7 @@ fn the_doors_live() {
 
 /// The MCP server under the same treatment.
 #[test]
+#[cfg_attr(all(windows, not(feature = "stand-ins")), ignore = "needs a stand-in for the browser or curl: --features n54tune/stand-ins")]
 fn the_mcp_server_live() {
     let (car, _v, b) = ready("mcplive");
     let mut c = Client::start(&car);

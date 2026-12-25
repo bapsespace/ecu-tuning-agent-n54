@@ -1,0 +1,13 @@
+# The web files and test data are compared byte for byte: every system gets the same bytes, with LF line ends.
+* text=auto eol=lf
+
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.ico  binary
+*.pdf  binary
+*.woff2 binary
+*.zip  binary
+*.gz   binary

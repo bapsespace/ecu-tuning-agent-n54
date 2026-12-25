@@ -10,6 +10,7 @@ mod logs;
 mod mcp;
 mod service;
 mod store;
+mod system;
 mod view;
 
 fn main() -> std::process::ExitCode {

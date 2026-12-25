@@ -20,6 +20,7 @@ use crate::logs::{by_finding, cant_count, ecu_of, left_out_note, oddities, short
 use crate::store::{
     clean_text, is_past_day, read_capped, read_input, sha256, Actor, Event, Kind, LogRef, Override, Project, Proposal, State, Store,
 };
+use crate::system::{self, HERE};
 
 /// Proof that a person is acting: made only by the viewer after its checks, and by the CLI after a typed confirmation.
 #[derive(Debug, Clone, Copy)]
@@ -160,15 +161,10 @@ fn to_json<T: Serialize>(v: &T) -> Result<Value> {
 
 /// `~/x` and absolute paths; anything else depends on where the server was started, so it is refused.
 pub fn user_path(text: &str) -> Result<PathBuf> {
-    let text = text.trim();
-    let path = match (text.strip_prefix("~/"), std::env::var_os("HOME")) {
-        (Some(rest), Some(home)) => PathBuf::from(home).join(rest),
-        _ => PathBuf::from(text),
-    };
-    if !path.is_absolute() {
-        return refuse(format!("give the full path, starting with / or ~/ (got {:?})", scrub(text)));
+    match system::full_path(HERE, text, system::env) {
+        Some(path) => Ok(path),
+        None => refuse(format!("give the full path, {} (got {:?})", system::full_path_hint(HERE), scrub(text.trim()))),
     }
-    Ok(path)
 }
 
 fn file_name(path: &Path) -> String {
@@ -686,7 +682,7 @@ impl Service {
             let shown = scrub(&file_name(&path));
             let one = (|| -> Result<(String, Arc<Log>, String)> {
                 let path = std::fs::canonicalize(&path).map_err(|e| Error::Io(format!("can't read {shown:?}"), e))?;
-                let text = path.to_string_lossy().into_owned();
+                let text = system::without_prefix(&path.to_string_lossy());
                 if scrub(&text) != text {
                     return refuse(format!("the path of {shown:?} holds something like a VIN; rename the file or folder"));
                 }
@@ -1182,11 +1178,11 @@ impl Service {
             Some(n) => clean_text("the file name", n, 200)?,
             None => Self::export_name(&l.p, rev),
         };
-        if name.starts_with('.') || name.contains(['/', '\\', '\n']) {
-            return refuse("give a plain file name, without a folder");
-        }
         if !name.to_ascii_lowercase().ends_with(".bin") {
             name.push_str(".bin");
+        }
+        if let Some(why) = system::bad_file_name(&name) {
+            return refuse(why);
         }
         let path = folder.join(&name);
         write_new(l.bin(rev)?, &path)?;
